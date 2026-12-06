@@ -1,0 +1,77 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "medtrace"
+dynamic = ["version"]
+description = "Offline verification and debugging toolkit for AI-generated clinical statements against structured clinical records."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "MedTrace contributors" }]
+keywords = ["clinical", "medical-ai", "llm", "verification", "hallucination", "evidence", "ehr", "provenance"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Healthcare Industry",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+  "Topic :: Software Development :: Quality Assurance",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+tz = ["tzdata"]
+test = ["pytest>=7", "hypothesis>=6", "pytest-cov>=4"]
+dev = ["medtrace[test]", "build>=1", "twine>=5", "ruff>=0.4"]
+
+[project.scripts]
+medtrace = "medtrace.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/OWNER/medtrace"
+Documentation = "https://github.com/OWNER/medtrace/tree/main/docs"
+Issues = "https://github.com/OWNER/medtrace/issues"
+Changelog = "https://github.com/OWNER/medtrace/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/medtrace/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/medtrace"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/medtrace", "tests", "docs", "examples", "scripts", "README.md", "LICENSE", "CHANGELOG.md",
+           "CONTRIBUTING.md", "SECURITY.md", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["perf: performance tests", "install: installation tests (slow)"]
+
+[tool.coverage.run]
+source = ["medtrace"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["B904", "B905"]

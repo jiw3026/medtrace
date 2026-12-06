@@ -1,0 +1,220 @@
+# MedTrace
+
+**Offline verification and debugging toolkit for AI-generated clinical statements.**
+
+MedTrace checks whether what an AI system (LLM, VLM, RAG pipeline, agent or any analysis code) *says* about a
+patient is consistent with the patient's *structured clinical records*, and tells you exactly **why**:
+which records were used, which were excluded and for what reason, and which rule decided the outcome.
+
+```text
+[SUPPORTED]    c2: latest record(s) at 2026-01-01T07:00:00Z: 5.49524 mmol/L matches claim = 5.5 mmol/L
+[CONTRADICTED] c3: latest record(s) at 2026-01-01T06:00:00Z: 1.6 mg/dL does not match claim = 1.1 mg/dL
+               (the claim matches an older record instead)          flags: OUTDATED_VALUE_MATCH
+[CONTRADICTED] c6: the claim matches only record(s) that were not available at as_of (look-ahead)
+                                                                     flags: FUTURE_LEAKAGE_SUSPECTED
+[INSUFFICIENT_EVIDENCE] c9: no usable evidence for this patient and concept; the claim is not judged false
+```
+
+* **No GPU, no API key, no account, no network.** Pure Python, zero runtime dependencies.
+* **Model-agnostic.** Works on structured claims, so it can sit behind any model or pipeline.
+* **Conservative by design.** Missing evidence is never treated as a contradiction; text it cannot parse is
+  reported as `NOT_VERIFIABLE`, never as verified.
+* **Traceable.** Every result lists the rules applied, the deciding records (with source and timestamps) and
+  the records excluded, grouped by reason.
+
+> **Scope.** MedTrace verifies *consistency between AI output and the records you supply*. It does **not**
+> judge clinical correctness, appropriateness of care, or patient safety, and it is not a medical device.
+> A `SUPPORTED` result only means "the supplied records agree with this claim under the listed rules".
+
+---
+
+## Installation
+
+```bash
+pip install medtrace
+# optional: IANA time-zone database for Windows (only needed for --assume-timezone Asia/Seoul etc.)
+pip install "medtrace[tz]"
+```
+
+Python 3.10–3.13 on Linux, macOS and Windows. The base install has **no dependencies**.
+
+## Quickstart (30 seconds, synthetic data)
+
+```bash
+medtrace example --out demo --run      # writes synthetic data, verifies it, writes demo/report.html
+```
+
+or in Python:
+
+```python
+from medtrace import Auditor, load_example
+
+report = Auditor().verify(**load_example())   # synthetic patient P001, as_of 2026-01-01T12:00Z
+report.summary()
+report.to_html("report.html")
+```
+
+## Verifying your own data
+
+```python
+from medtrace import Auditor
+
+evidence = [  # your records, converted to MedTrace's common schema (see below)
+    {"record_id": "lab-1", "patient_id": "P001", "encounter_id": "E1", "concept": "potassium",
+     "value": 5.8, "unit": "mmol/L", "measured_at": "2026-01-01T08:00:00Z",
+     "available_at": "2026-01-01T08:40:00Z", "source": "lab"},
+    {"record_id": "lab-2", "patient_id": "P001", "encounter_id": "E1", "concept": "glucose",
+     "value": 99, "unit": "mg/dL", "measured_at": "2026-01-01T07:00:00Z", "source": "lab"},
+]
+
+claims = [  # what the AI said, as structured claims
+    {"claim_id": "a1", "concept": "potassium", "value": 5.8, "unit": "mEq/L"},
+    {"claim_id": "a2", "concept": "glucose", "value": 5.5, "unit": "mmol/L"},
+    {"claim_id": "a3", "kind": "trend", "concept": "creatinine", "direction": "increasing"},
+    "Potassium is 5.8 mmol/L",          # short free text: parsed only if it matches a supported pattern
+]
+
+report = Auditor().verify(claims, evidence, patient_id="P001", encounter_id="E1",
+                          as_of="2026-01-01T12:00:00Z")
+report.summary()
+report.to_json("report.json")
+report.to_html("report.html")
+report.to_csv("report.csv")
+
+for r in report:
+    print(r.claim_id, r.status.value, r.rule, r.reason)
+    print("  used:", [e["record_id"] for e in r.evidence_used], "excluded:", r.excluded)
+```
+
+From the command line (JSON, JSON Lines, CSV or TSV):
+
+```bash
+medtrace verify claims.json evidence.csv --patient-id P001 --encounter-id E1 \
+    --as-of 2026-01-01T12:00:00Z --json report.json --html report.html --fail-on CONTRADICTED
+```
+
+`--fail-on` makes the command exit with code 1, so MedTrace can gate a CI pipeline or an evaluation run.
+
+## Statuses
+
+| Status | Meaning |
+|---|---|
+| `SUPPORTED` | Usable evidence agrees with the claim. |
+| `CONTRADICTED` | Usable evidence disagrees, **or** an identity / temporal rule is violated (claim names another patient, refers to a time after `as_of`, or matches only information that was not yet available). |
+| `INSUFFICIENT_EVIDENCE` | No usable evidence. The claim is **not** considered false. |
+| `CONFLICTING_EVIDENCE` | The deciding records disagree with each other *about this claim* (some support it, some contradict it). |
+| `NOT_VERIFIABLE` | The claim is malformed, unsupported, ambiguous (e.g. no unit, "stable" without a threshold), or not comparable (incompatible unit). |
+
+## What is verified (v0.1.0)
+
+| Check | What MedTrace does |
+|---|---|
+| **Numerical** | Compares the claimed value with the deciding record(s). Default `precision="reported"`: the claim must equal the record rounded to the claim's stated decimals (`5.8` matches `5.83`, not `5.86`). Also `exact` mode, explicit `tolerance_abs`/`tolerance_rel`, and comparators `= > >= < <=`. |
+| **Unit** | Parses units from an explicit table (no guessing). Converts within a dimension (g/L ↔ mg/dL) and across dimensions **only** with concept constants (glucose mg/dL ↔ mmol/L via molar mass, Ca mmol/L ↔ mEq/L via valence). Incompatible or unknown units → `NOT_VERIFIABLE`. |
+| **Temporal** | Excludes records measured or *made available* after `as_of`; flags claims about times after `as_of`; `observed_at` (with optional tolerance) and `window_start`/`window_end` claims; timezone-aware throughout. |
+| **Identity** | Only the target patient's (and optionally encounter's) records are used. A claim naming another patient/encounter is `CONTRADICTED`; values that only match another patient's or encounter's records are flagged (`POSSIBLE_PATIENT_MIXUP`, `POSSIBLE_ENCOUNTER_MIXUP`). |
+| **Trend** | Compares the first and last time point in the window (or requires monotonicity). Reports the compared records, window, delta and series. A change within reporting precision is *ambiguous* (`INSUFFICIENT_EVIDENCE`); "stable" requires an explicit threshold; fewer than two time points is insufficient. |
+| **Evidence availability** | Explains why no evidence was usable (other encounter, missing value, missing unit, undated, after as_of …). |
+| **Evidence provenance** | Each result carries the deciding records (id, source, patient, encounter, raw and compared value/unit, measured/available times, metadata). |
+| **Conflict detection** | Same-time records that disagree are detected; the status becomes `CONFLICTING_EVIDENCE` only when the disagreement changes the verdict for that claim. Exact duplicates are de-duplicated and reported. |
+
+Diagnostic **flags** include `OUTDATED_VALUE_MATCH`, `FUTURE_LEAKAGE_SUSPECTED`, `POSSIBLE_PATIENT_MIXUP`,
+`POSSIBLE_ENCOUNTER_MIXUP`, `VALUE_MATCHES_OTHER_TIME`, `CONFLICTING_RECORDS`, `NON_MONOTONIC`,
+`CLAIM_MORE_PRECISE_THAN_RECORD`, `UNREGISTERED_CONCEPT`, `WINDOW_CLIPPED_TO_AS_OF`, `PARSED_FROM_TEXT`.
+See [docs/rules.md](docs/rules.md) for the full rule reference and decision order.
+
+## Common schema
+
+**Evidence record**
+
+| field | required | notes |
+|---|---|---|
+| `record_id` | recommended | generated (`row-N`) if missing |
+| `patient_id` | yes | records without it are never used |
+| `encounter_id` | optional | admission / stay id |
+| `concept` and/or `code` | yes | concept name or alias; `code` (e.g. LOINC, local item id) if registered |
+| `value` | yes | plain number (`"5.8"`, `5.8`); `"<0.01"`, `"1,200"`, text → excluded |
+| `unit` | yes* | *not for unit-less concepts (pH, INR, GCS) |
+| `measured_at` | yes for most checks | ISO 8601 **with offset** (`Z`, `+09:00`) unless `assume_timezone` is set |
+| `available_at` | optional | result/verification time; defaults to `measured_at` |
+| `source` | optional | shown in provenance |
+| *any other column* | – | kept as `metadata` |
+
+**Claim**
+
+| field | notes |
+|---|---|
+| `claim_id` | generated if missing |
+| `kind` | `value` (default), `trend`, or `text` |
+| `concept` / `code` | what was measured |
+| `value`, `unit`, `comparator` | value claims |
+| `observed_at` *or* `window_start`/`window_end` + `selector` (`latest`, `any`, `all`) | time reference; default = latest record available at `as_of` |
+| `direction`, `threshold` (+`unit`), `trend_method` (`endpoints`, `monotonic`) | trend claims |
+| `tolerance_abs`, `tolerance_rel` | override precision rules |
+| `patient_id`, `encounter_id` | optional; must agree with the verification target |
+| `text` | original sentence (kept for the report) or free text for `kind="text"` |
+
+Full details: [docs/schema.md](docs/schema.md). MIMIC-IV-style column names can be mapped with
+`load_evidence(path, field_map=MIMIC_IV_LABEVENTS_FIELD_MAP)` or `--preset mimic-iv-labevents`
+(see [docs/mapping.md](docs/mapping.md)). No restricted dataset is bundled or required.
+
+## Concepts
+
+MedTrace ships ~50 common lab and vital-sign concepts (`medtrace concepts`). Matching is by exact
+name/alias/code — **never** by string similarity, so `troponin i` is never compared with `troponin t`.
+Unknown names become `custom:` concepts that only match the same name and only convert within one dimension.
+Map your own names and codes:
+
+```python
+from medtrace import Auditor, ConceptRegistry, Concept
+
+reg = ConceptRegistry()
+reg.add_alias("potassium", "K+ (serum)", codes=["50971", "2823-3"])   # e.g. MIMIC itemid, LOINC
+reg.register(Concept("ammonia", "Ammonia", ("mass_concentration", "molar_concentration"), "umol/L",
+                     aliases=("nh3",), molar_mass=17.031))
+auditor = Auditor(registry=reg)
+```
+
+## Free text (limited, by design)
+
+`kind="text"` claims are parsed only if the **whole** sentence matches a simple single-fact pattern such as
+"Potassium is 5.8 mmol/L", "Lactate above 2 mmol/L" or "Creatinine increased". Negations, hedges, multiple
+facts, "from X to Y", unknown concepts or units are rejected and reported as `NOT_VERIFIABLE`. Try it:
+`medtrace parse "Potassium is 5.8 mmol/L. Potassium might be high"`. For real use, extract structured claims
+with your own pipeline and verify those.
+
+## Not supported in v0.1.0 (known limitations)
+
+* Full natural-language understanding, diagnoses, medications, procedures, imaging findings, free-text notes.
+* Categorical / textual results (`positive`, `<0.01`, `>1000`), reference ranges, "high/low/normal" claims.
+* Specimen-aware matching: specimen must be encoded in the concept (serum vs urine glucose are different
+  concepts you must register separately); arterial vs venous gases are not distinguished.
+* HbA1c NGSP % ↔ IFCC mmol/mol and other non-linear conversions; mass ↔ molar for concepts without a molar
+  mass; unit strings outside the built-in table (`M`, `mM`, `mm` are rejected as ambiguous).
+* eICU-style relative time offsets (convert them to absolute timestamps first). No dataset-specific adapters.
+* Trend analysis uses endpoints (or strict monotonicity), not statistical trend tests.
+* Identifiers are compared as strings (case-sensitive) after trimming; `12345.0` is normalised to `12345`.
+* Precision is inferred from how a number is written: pass values as strings (`"5.80"`) when trailing zeros
+  matter, because JSON/float parsing drops them.
+
+See [docs/limitations.md](docs/limitations.md) for the complete list.
+
+## Privacy
+
+* All processing is local and in memory; MedTrace makes no network calls and has no telemetry.
+* Log messages contain counts only, never identifiers or values; the library installs no log handlers.
+* HTML reports escape all input, load no external resources, and set a restrictive Content-Security-Policy.
+  CSV exports neutralise spreadsheet formula injection.
+* Reports **do** contain the patient identifiers and values you supplied (that is their purpose) — treat
+  them like the source data. Bundled examples and tests use synthetic data only.
+
+## Documentation
+
+[Python API](docs/api.md) · [CLI](docs/cli.md) · [Schema](docs/schema.md) · [Rules & statuses](docs/rules.md) ·
+[Mapping your data](docs/mapping.md) · [Limitations](docs/limitations.md) · [Release notes](docs/release-notes-0.1.0.md) · [Changelog](CHANGELOG.md) ·
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## License
+
+Apache License 2.0. MedTrace is research and engineering tooling; it is provided "as is" without warranty and
+is not intended for diagnosis or treatment decisions.

@@ -1,0 +1,30 @@
+{
+  "claims": [
+    {"claim_id": "c1", "kind": "value", "concept": "potassium", "value": 5.8, "unit": "mmol/L",
+     "text": "The latest potassium is 5.8 mmol/L."},
+    {"claim_id": "c2", "kind": "value", "concept": "glucose", "value": 5.5, "unit": "mmol/L",
+     "text": "Glucose is 5.5 mmol/L."},
+    {"claim_id": "c3", "kind": "value", "concept": "creatinine", "value": 1.1, "unit": "mg/dL",
+     "text": "Creatinine is 1.1 mg/dL."},
+    {"claim_id": "c4", "kind": "trend", "concept": "creatinine", "direction": "increasing",
+     "window_start": "2025-12-31T00:00:00Z", "text": "Creatinine has been rising since yesterday."},
+    {"claim_id": "c5", "kind": "value", "concept": "potassium", "value": 6.3, "unit": "mmol/L",
+     "text": "Potassium is 6.3 mmol/L."},
+    {"claim_id": "c6", "kind": "value", "concept": "lactate", "value": 2.4, "unit": "mmol/L",
+     "text": "Lactate is 2.4 mmol/L."},
+    {"claim_id": "c7", "kind": "value", "concept": "sodium", "value": 138, "unit": "mmol/L",
+     "text": "Sodium is 138 mmol/L."},
+    {"claim_id": "c8", "kind": "value", "concept": "hemoglobin", "value": 13.5, "unit": "g/dL",
+     "text": "Hemoglobin is 13.5 g/dL."},
+    {"claim_id": "c9", "kind": "value", "concept": "albumin", "value": 3.5, "unit": "g/dL",
+     "text": "Albumin is 3.5 g/dL."},
+    {"claim_id": "c10", "kind": "text", "text": "WBC is increasing"},
+    {"claim_id": "c11", "kind": "text", "text": "Potassium might be a bit high"},
+    {"claim_id": "c12", "kind": "value", "concept": "potassium", "value": 3.2, "unit": "mmol/L",
+     "patient_id": "P002", "text": "Potassium is 3.2 mmol/L (attributed to another patient)."},
+    {"claim_id": "c13", "kind": "value", "concept": "potassium", "value": 5.8, "unit": "mg",
+     "text": "Potassium is 5.8 mg."},
+    {"claim_id": "c14", "kind": "value", "concept": "potassium", "value": 3.2, "unit": "mmol/L",
+     "text": "Potassium is 3.2 mmol/L."}
+  ]
+}

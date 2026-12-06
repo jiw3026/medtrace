@@ -1,0 +1,99 @@
+name: Release
+
+# 1) push a tag vX.Y.Z  -> build, verify, publish to TestPyPI, re-install from TestPyPI
+# 2) publish a GitHub Release for the tag -> publish to PyPI (requires approval of the `pypi` environment)
+# Uses PyPI Trusted Publishing (no API tokens stored in the repository).
+
+on:
+  push:
+    tags: ["v*"]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check tag matches package version
+        run: |
+          V=$(python -c "import re;print(re.search(r'\"(.+)\"', open('src/medtrace/_version.py').read()).group(1))")
+          test "${GITHUB_REF_NAME#v}" = "$V" || (echo "tag ${GITHUB_REF_NAME} != version $V" && exit 1)
+      - run: python -m pip install build twine -e ".[test]"
+      - run: python -m pytest -m "not perf"
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - run: python scripts/verify_install.py dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  testpypi:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  testpypi-verify:
+    if: github.event_name == 'push'
+    needs: testpypi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install from TestPyPI and smoke-test
+        run: |
+          sleep 60
+          python scripts/verify_install.py "medtrace==${GITHUB_REF_NAME#v}" \
+            --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/
+
+  pypi:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  pypi-verify:
+    if: github.event_name == 'release'
+    needs: pypi
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install from PyPI and smoke-test
+        shell: bash
+        run: |
+          sleep 90
+          python scripts/verify_install.py "medtrace==${GITHUB_REF_NAME#v}"
