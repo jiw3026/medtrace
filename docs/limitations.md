@@ -1,0 +1,53 @@
+# Known limitations (v0.1.0)
+
+MedTrace is deliberately narrow: it verifies structured claims against structured numeric observations.
+
+## Scope
+
+* It checks **consistency with the supplied records only**, not clinical correctness or safety. Wrong or
+  incomplete source data produce wrong verdicts.
+* No diagnoses, medications, procedures, allergies, imaging findings, microbiology or free-text notes.
+* No categorical results (`positive`, `trace`), censored values (`<0.01`, `>1000`), reference ranges or
+  qualitative claims ("potassium is high", "normal renal function").
+
+## Concepts and units
+
+* Concept matching is exact (name, alias, registered code). Specimen and method are not modelled — encode
+  them in the concept (e.g. register `urine glucose` separately). Arterial vs venous blood gases, point-of-care
+  vs central lab are not distinguished unless you register them as different concepts.
+* The built-in registry ships **no** LOINC codes; register codes yourself.
+* Unit strings are parsed from a fixed table. `M`, `mM`, `uM`, `mm` are rejected as ambiguous; bare `m` means
+  metre. Unknown units are never guessed.
+* Non-linear conversions (HbA1c % ↔ mmol/mol) and mass ↔ molar conversions for concepts without a molar mass
+  are not supported. U/L and IU/L are treated as identical.
+
+## Numbers and precision
+
+* Precision is inferred from the written form. JSON numbers lose trailing zeros (`5.80` → `5.8`); pass strings
+  when that matters. Python floats use their shortest representation.
+* In `reported` mode an integer claim (`6`) matches records that round to it (5.5–6.5).
+
+## Time
+
+* Naive timestamps require `assume_timezone`; ambiguous/non-existent local times around DST transitions are
+  resolved by Python's default (`fold=0`).
+* Records without `available_at` are assumed available at `measured_at`.
+* `observed_at` with a tolerance treats all records in the tolerance window as one time point.
+
+## Trends
+
+* Endpoint comparison (or strict monotonicity); no regression, smoothing or statistical significance.
+* Reporting precision is used as the noise band; analytical/biological variation is not modelled — use
+  `threshold` for clinically meaningful change.
+
+## Text
+
+* The parser handles short single-fact English sentences only. Everything else is `NOT_VERIFIABLE`.
+
+## Engineering
+
+* Single-process, in-memory. Measured up to 400,000 records / 16,000 claims in one call (~13 s indexing,
+  ~6 s verification on a 2-vCPU container, see release notes); split larger datasets per patient or batch.
+* Identifiers are case-sensitive strings.
+* No dataset-specific adapters (MIMIC-IV / eICU) beyond a column-name preset.
+* Interactive demo (e.g. Hugging Face Spaces) is not part of v0.1.0.
