@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, tzinfo
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from .concepts import Concept, ConceptRegistry
-from .schema import EVIDENCE_FIELDS, EvidenceRecord, NumberParseError, parse_number
+from .loaders import near_miss_fields
+from .schema import EVIDENCE_FIELDS, EvidenceRecord, NumberParseError, _jsonable, is_na, parse_number, safe_str
 from .timeutil import TimeParseError, parse_timestamp, to_iso
 from .units import UnitDef, UnitError, parse_unit
 
@@ -22,12 +24,15 @@ def normalize_id(value: Any) -> Optional[str]:
     """Normalise patient / encounter identifiers to strings.
 
     ``12345``, ``12345.0`` (pandas float columns) and ``" 12345 "`` all become
-    ``"12345"``. Missing values become ``None``.
+    ``"12345"``. Missing values become ``None``. Raises ``TypeError`` for
+    booleans, containers and other non-scalar values.
     """
-    if value is None:
+    if is_na(value):
         return None
-    if isinstance(value, bool):
-        return str(value)
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)) and not _is_number_like(value):
+        raise TypeError(f"identifier must be a string or integer, got {type(value).__name__}")
+    if not isinstance(value, (str, int, float)):
+        value = float(value) if not float(value).is_integer() else int(value)
     if isinstance(value, float):
         if value != value:  # NaN
             return None
@@ -37,7 +42,18 @@ def normalize_id(value: Any) -> Optional[str]:
     s = str(value).strip()
     if s == "" or s.lower() in ("nan", "none", "null"):
         return None
+    m = _INT_FLOAT_RE.match(s)
+    if m:  # "12345.0" (pandas/CSV float export of an integer id) -> "12345"
+        return m.group(1)
     return s
+
+
+def _is_number_like(v: Any) -> bool:
+    import numbers
+    return isinstance(v, numbers.Real) and not isinstance(v, bool)
+
+
+_INT_FLOAT_RE = re.compile(r"^([+-]?\d+)\.0+$")
 
 
 def coerce_evidence(item: Any) -> EvidenceRecord:
@@ -45,7 +61,7 @@ def coerce_evidence(item: Any) -> EvidenceRecord:
     if isinstance(item, EvidenceRecord):
         return item
     if isinstance(item, Mapping):
-        known = {k: item[k] for k in item if k in EVIDENCE_FIELDS and k != "metadata"}
+        known = {k: (None if is_na(item[k]) else item[k]) for k in item if k in EVIDENCE_FIELDS and k != "metadata"}
         meta: Dict[str, Any] = {}
         if isinstance(item.get("metadata"), Mapping):
             meta.update(item["metadata"])
@@ -94,16 +110,12 @@ class NormalizedRecord:
             "available_at": to_iso(self.available),
         }
         if include_metadata and r.metadata:
-            d["metadata"] = {str(k): _safe(v) for k, v in r.metadata.items()}
+            d["metadata"] = {safe_str(k, 200): _safe(v) for k, v in r.metadata.items()}
         return d
 
 
 def _safe(v: Any) -> Any:
-    if v is None or isinstance(v, (str, int, bool)):
-        return v
-    if isinstance(v, float):
-        return v if v == v and v not in (float("inf"), float("-inf")) else str(v)
-    return str(v)
+    return _jsonable(v)
 
 
 class EvidenceIndex:
@@ -149,15 +161,26 @@ class EvidenceIndex:
             rec.issues.append("invalid_record_type")
             rec.value_issue = "invalid_record_type"
             return rec
-        rid = normalize_id(raw.record_id)
         issues: List[str] = []
+        try:
+            rid = normalize_id(raw.record_id)
+        except TypeError:
+            rid = None
         if rid is None:
             rid = f"row-{i + 1}"
             issues.append("missing_record_id")
-        patient = normalize_id(raw.patient_id)
-        if patient is None:
+        try:
+            patient = normalize_id(raw.patient_id)
+        except TypeError:
+            patient = None
+            issues.append("invalid_patient_id")
+        if patient is None and "invalid_patient_id" not in issues:
             issues.append("missing_patient_id")
-        encounter = normalize_id(raw.encounter_id)
+        try:
+            encounter = normalize_id(raw.encounter_id)
+        except TypeError:
+            encounter = "<invalid>"
+            issues.append("invalid_encounter_id")
         concept = None
         try:
             concept = self.registry.resolve(raw.concept, raw.code)
@@ -165,7 +188,17 @@ class EvidenceIndex:
             concept = None
         if concept is None:
             issues.append("missing_concept")
+        elif self.registry.conflict(raw.concept, raw.code) is not None:
+            # name and code resolve to different registered concepts: refuse to guess
+            issues.append("concept_code_conflict")
+            concept = None
         rec = NormalizedRecord(rid, raw, patient, encounter, concept, issues=issues)
+        if raw.metadata and near_miss_fields(raw.metadata.keys(), EVIDENCE_FIELDS):
+            # e.g. "Available_At" would otherwise be ignored and the record treated as available
+            # at measured_at (look-ahead risk). Exclude the record instead of guessing.
+            rec.issues.append("ambiguous_field_name")
+            rec.value_issue = "ambiguous_field_name"
+            return rec
         # value
         try:
             parsed = parse_number(raw.value)
@@ -179,7 +212,7 @@ class EvidenceIndex:
             else:
                 rec.value, rec.half_ulp = parsed
         # unit
-        if raw.unit is None or (isinstance(raw.unit, str) and raw.unit.strip() == "") or raw.unit != raw.unit:
+        if is_na(raw.unit) or (isinstance(raw.unit, str) and raw.unit.strip() == ""):
             if concept is not None and concept.unitless:
                 rec.unit = parse_unit("1")
             else:
@@ -187,7 +220,9 @@ class EvidenceIndex:
                 rec.issues.append("unit_missing")
         else:
             try:
-                rec.unit = parse_unit(raw.unit if isinstance(raw.unit, str) else str(raw.unit))
+                if not isinstance(raw.unit, str):
+                    raise UnitError("unit_unknown", "unit must be a string")
+                rec.unit = parse_unit(raw.unit)
             except UnitError as exc:
                 rec.unit_issue = exc.code
                 rec.issues.append(exc.code)
@@ -267,7 +302,7 @@ def _sort_key(r: NormalizedRecord) -> Tuple[int, Any, str]:
 
 
 def _content_key(raw: EvidenceRecord) -> Tuple[Any, ...]:
-    return tuple(str(getattr(raw, f)) for f in ("patient_id", "encounter_id", "concept", "code", "value",
+    return tuple(safe_str(getattr(raw, f), 500) for f in ("patient_id", "encounter_id", "concept", "code", "value",
                                                  "unit", "measured_at", "available_at", "source"))
 
 

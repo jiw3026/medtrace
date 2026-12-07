@@ -16,7 +16,7 @@ def test_dataclass_inputs():
     c = Claim(claim_id="x", concept="potassium", value=5.8, unit="mmol/L")
     e = EvidenceRecord(record_id="r", patient_id="P1", concept="potassium", value=5.8, unit="mmol/L",
                        measured_at="2026-01-01T08:00:00Z", metadata={"lab": "A"})
-    rep = Auditor().verify(c, [e], patient_id="P1", as_of=AS_OF)
+    rep = Auditor(include_metadata=True).verify(c, [e], patient_id="P1", as_of=AS_OF)
     assert rep[0].status == S.SUPPORTED
     assert rep[0].evidence_used[0]["metadata"] == {"lab": "A"}
     assert Auditor(include_metadata=False).verify(c, [e], patient_id="P1")[0].evidence_used[0].get("metadata") is None

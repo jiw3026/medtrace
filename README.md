@@ -36,7 +36,7 @@ pip install medtrace
 pip install "medtrace[tz]"
 ```
 
-Python 3.10–3.13 on Linux, macOS and Windows. The base install has **no dependencies**.
+Python 3.10–3.14 on Linux, macOS and Windows. The base install has **no dependencies**.
 
 ## Quickstart (30 seconds, synthetic data)
 
@@ -93,7 +93,8 @@ medtrace verify claims.json evidence.csv --patient-id P001 --encounter-id E1 \
     --as-of 2026-01-01T12:00:00Z --json report.json --html report.html --fail-on CONTRADICTED
 ```
 
-`--fail-on` makes the command exit with code 1, so MedTrace can gate a CI pipeline or an evaluation run.
+`--fail-on` makes the command exit with code 1 (also when there is nothing to verify), so MedTrace can gate a CI
+pipeline or an evaluation run. Input/usage errors exit with 2, unexpected internal errors with 3.
 
 ## Statuses
 
@@ -121,7 +122,7 @@ medtrace verify claims.json evidence.csv --patient-id P001 --encounter-id E1 \
 Diagnostic **flags** include `OUTDATED_VALUE_MATCH`, `FUTURE_LEAKAGE_SUSPECTED`, `POSSIBLE_PATIENT_MIXUP`,
 `POSSIBLE_ENCOUNTER_MIXUP`, `VALUE_MATCHES_OTHER_TIME`, `CONFLICTING_RECORDS`, `NON_MONOTONIC`,
 `CLAIM_MORE_PRECISE_THAN_RECORD`, `UNREGISTERED_CONCEPT`, `WINDOW_CLIPPED_TO_AS_OF`, `PARSED_FROM_TEXT`.
-See [docs/rules.md](docs/rules.md) for the full rule reference and decision order.
+See [docs/rules.md](https://github.com/OWNER/medtrace/blob/main/docs/rules.md) for the full rule reference and decision order.
 
 ## Common schema
 
@@ -132,7 +133,7 @@ See [docs/rules.md](docs/rules.md) for the full rule reference and decision orde
 | `record_id` | recommended | generated (`row-N`) if missing |
 | `patient_id` | yes | records without it are never used |
 | `encounter_id` | optional | admission / stay id |
-| `concept` and/or `code` | yes | concept name or alias; `code` (e.g. LOINC, local item id) if registered |
+| `concept` and/or `code` | yes | concept name or alias; `code` (e.g. LOINC, local item id). `NA`/`N/A` mean missing. If claim and record both carry a code, the codes must match |
 | `value` | yes | plain number (`"5.8"`, `5.8`); `"<0.01"`, `"1,200"`, text → excluded |
 | `unit` | yes* | *not for unit-less concepts (pH, INR, GCS) |
 | `measured_at` | yes for most checks | ISO 8601 **with offset** (`Z`, `+09:00`) unless `assume_timezone` is set |
@@ -154,9 +155,9 @@ See [docs/rules.md](docs/rules.md) for the full rule reference and decision orde
 | `patient_id`, `encounter_id` | optional; must agree with the verification target |
 | `text` | original sentence (kept for the report) or free text for `kind="text"` |
 
-Full details: [docs/schema.md](docs/schema.md). MIMIC-IV-style column names can be mapped with
+Full details: [docs/schema.md](https://github.com/OWNER/medtrace/blob/main/docs/schema.md). MIMIC-IV-style column names can be mapped with
 `load_evidence(path, field_map=MIMIC_IV_LABEVENTS_FIELD_MAP)` or `--preset mimic-iv-labevents`
-(see [docs/mapping.md](docs/mapping.md)). No restricted dataset is bundled or required.
+(see [docs/mapping.md](https://github.com/OWNER/medtrace/blob/main/docs/mapping.md)). No restricted dataset is bundled or required.
 
 ## Concepts
 
@@ -195,9 +196,14 @@ with your own pipeline and verify those.
 * Trend analysis uses endpoints (or strict monotonicity), not statistical trend tests.
 * Identifiers are compared as strings (case-sensitive) after trimming; `12345.0` is normalised to `12345`.
 * Precision is inferred from how a number is written: pass values as strings (`"5.80"`) when trailing zeros
-  matter, because JSON/float parsing drops them.
+  matter, because JSON/float parsing drops them. Precision is never coarser than ±0.5 (`"1e2"` means 100 ± 0.5).
+* A relevant record that cannot be used (bad value/unit/timestamp) downgrades the verdict to
+  `INSUFFICIENT_EVIDENCE` rather than being silently skipped; clean your data to get decisive results.
+* Column/key names must match the schema exactly; near misses such as `Available_At` are rejected by the
+  loaders (and such records are excluded when passed as Python dicts). Bare `Na` is not an alias for sodium
+  (`NA` means missing); use `sodium` or `Na+`. Bare `C`/`F` are not accepted as temperature units.
 
-See [docs/limitations.md](docs/limitations.md) for the complete list.
+See [docs/limitations.md](https://github.com/OWNER/medtrace/blob/main/docs/limitations.md) for the complete list.
 
 ## Privacy
 
@@ -206,13 +212,16 @@ See [docs/limitations.md](docs/limitations.md) for the complete list.
 * HTML reports escape all input, load no external resources, and set a restrictive Content-Security-Policy.
   CSV exports neutralise spreadsheet formula injection.
 * Reports **do** contain the patient identifiers and values you supplied (that is their purpose) — treat
-  them like the source data. Bundled examples and tests use synthetic data only.
+  them like the source data. Extra input columns (e.g. names, dates of birth) are **not** copied into reports
+  unless you opt in with `Auditor(include_metadata=True)` / `--include-metadata`.
+* The text summary escapes control characters, so AI-generated claim ids cannot forge lines or inject
+  terminal escape sequences. Bundled examples and tests use synthetic data only.
 
 ## Documentation
 
-[Python API](docs/api.md) · [CLI](docs/cli.md) · [Schema](docs/schema.md) · [Rules & statuses](docs/rules.md) ·
-[Mapping your data](docs/mapping.md) · [Limitations](docs/limitations.md) · [Release notes](docs/release-notes-0.1.0.md) · [Changelog](CHANGELOG.md) ·
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Python API](https://github.com/OWNER/medtrace/blob/main/docs/api.md) · [CLI](https://github.com/OWNER/medtrace/blob/main/docs/cli.md) · [Schema](https://github.com/OWNER/medtrace/blob/main/docs/schema.md) · [Rules & statuses](https://github.com/OWNER/medtrace/blob/main/docs/rules.md) ·
+[Mapping your data](https://github.com/OWNER/medtrace/blob/main/docs/mapping.md) · [Limitations](https://github.com/OWNER/medtrace/blob/main/docs/limitations.md) · [Release notes](https://github.com/OWNER/medtrace/blob/main/docs/release-notes-0.1.0.md) · [Changelog](https://github.com/OWNER/medtrace/blob/main/CHANGELOG.md) ·
+[Contributing](https://github.com/OWNER/medtrace/blob/main/CONTRIBUTING.md) · [Security](https://github.com/OWNER/medtrace/blob/main/SECURITY.md)
 
 ## License
 

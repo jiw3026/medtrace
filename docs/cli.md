@@ -25,9 +25,13 @@ python -m medtrace ...           # equivalent
 | `--preset mimic-iv-labevents` | built-in column mapping |
 | `--json PATH`, `--html PATH`, `--csv PATH` | write reports |
 | `--fail-on STATUS` | exit 1 if any claim has STATUS (repeatable) |
-| `-q`, `--quiet` | do not print the summary |
+| `--claims-format`, `--evidence-format` | `json`, `jsonl`, `csv`, `tsv` when the extension does not tell (e.g. `.txt`) |
+| `--include-metadata` | copy extra input columns into report provenance (off by default) |
+| `-q`, `--quiet` | do not print the summary; warnings still go to stderr |
 
-Exit codes: `0` success, `1` a `--fail-on` status occurred, `2` input/usage error (message on stderr).
+Exit codes: `0` success, `1` a `--fail-on` status occurred **or** `--fail-on` was given but there were no claims
+or no evidence records, `2` input/usage/file error (one-line message on stderr), `3` unexpected internal error.
+A traceback is never printed for bad input.
 
 Example:
 

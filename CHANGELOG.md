@@ -24,3 +24,36 @@ First public release.
 - CLI: `medtrace verify | example | concepts | parse`, `--fail-on` exit codes.
 - Synthetic example data, test suite (unit, integration, end-to-end, property-based, regression,
   malformed-input, privacy, performance, installation), GitHub Actions CI and release workflows.
+
+### Fixed before release (independent audit A — verification logic)
+- A newer record with an unusable value/unit/timestamp was skipped silently, letting an older record decide
+  "latest" (false support). Such records now downgrade the verdict to `INSUFFICIENT_EVIDENCE`.
+- "stable" trend claims were supported despite large excursions inside the window; the whole range is now checked.
+- Records outside the claimed time/window that were not yet available at `as_of` produced `CONTRADICTED`.
+- Ambiguous (within-precision) changes were counted as a direction in trend look-ahead checks.
+- Differing codes (e.g. blood vs urine glucose item ids) were ignored when names matched; name/code conflicts
+  were resolved silently.
+- Loaders accepted near-miss column names (`Available_At`), whitespace-duplicate CSV headers and duplicate JSON keys.
+- `NA` resolved to sodium; `allow_undated` ignored `available_at`; `"12345.0"` id strings were not normalised;
+  scientific notation widened tolerance (`"1e2"` ±50); parser accepted `=>`/`=<` and missed `n't`;
+  unit aliases `gr/dl`, bare `C`/`F` removed, `mIU/mL` added.
+
+### Fixed before release (independent audit B — packaging, security, exceptions, usability)
+- CSV loading used `str.splitlines()`: quoted multi-line cells and Unicode line separators were corrupted;
+  JSONL with U+2028 was rejected; cells over 128 KB failed. Empty CSV header names are rejected.
+- NaN / `pd.NA` / `NaT` in claim and record fields are treated as missing (DataFrame claims now match lists;
+  `pd.NA` no longer raises).
+- Huge integers (`10**400`), oversized tolerances and deeply nested JSON/metadata no longer raise raw errors.
+- CLI: file/permission/OS errors exit 2 with a one-line message (never a traceback with exit 1); unexpected
+  errors exit 3; warnings go to stderr with `-q`; `--fail-on` fails when there is nothing to verify;
+  `--claims-format` / `--evidence-format`; example command is shell-quoted; `parse` prints ASCII JSON.
+- Text summary escapes control characters (no forged lines / terminal escapes from claim ids) and no longer
+  crashes on non-UTF-8 consoles. CSV export has a UTF-8 BOM for Excel.
+- Wrong-typed claim fields are `NOT_VERIFIABLE` (`claim.schema`) instead of being coerced; wrong-typed
+  arguments raise clear `TypeError`s; non-scalar record ids are reported as data issues.
+- `field_map` collisions are order-independent and never drop data (`source_<name>`); duplicate targets and
+  empty sources are rejected.
+- Privacy: extra input columns are no longer copied into reports by default (`include_metadata=False`).
+- Packaging: `hatchling>=1.27`; README links are absolute (PyPI); Python 3.14 documented; release workflow
+  publishes to PyPI exactly the files verified on TestPyPI (via a draft GitHub Release), refuses placeholder
+  URLs, uses `skip-existing` on TestPyPI; ruff pinned; Dependabot for Actions; CI job without `tzdata` on Windows.

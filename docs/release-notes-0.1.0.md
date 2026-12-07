@@ -12,32 +12,47 @@ First public release: offline verification of AI-generated clinical statements a
 * JSON/JSONL/CSV/TSV input, column mapping (MIMIC-IV labevents preset), JSON/HTML/CSV reports, CLI with
   CI-friendly exit codes.
 
-## Verification record (pre-release, 2026-12-06)
+## Verification record (pre-release, 2026-12-07, after independent audits)
 
 Performed in a Linux x86-64 CPU-only container (2 vCPU). Windows and macOS are covered by the GitHub Actions
 matrix but had **not** been executed at the time of writing.
 
 | step | result |
 |---|---|
-| test suite from source (Python 3.13) | 345 passed |
-| test suite against the *installed wheel*, outside the source tree | 340 passed, 2 skipped (doc tests need the repo) on Python 3.10, 3.11, 3.12, 3.13 and 3.14 |
-| branch coverage | 96 % overall, 98 % `engine.py` |
+| test suite from source (Python 3.13) | 412 passed |
+| test suite against the *installed wheel*, outside the source tree | 407 passed, 2 skipped (doc tests need the repo) on Python 3.10, 3.11, 3.12, 3.13 and 3.14 |
+| branch coverage | 95 % overall, 97 % `engine.py` |
 | property-based tests (Hypothesis) | 13 properties, ~4,000 generated cases per run |
 | `python -m build`, `twine check --strict` | wheel + sdist pass |
-| fresh venv install of wheel with `--no-index` (no network) | pass on 3.10, 3.11, 3.12, 3.13; only `medtrace` installed |
+| fresh venv install of wheel with `--no-index` (no network) | pass on 3.10, 3.14 (and 3.11–3.13 before the audit fixes); only `medtrace` installed |
 | fresh venv install of sdist | pass (3.12) |
-| upload with `twine` to a local package index, then `pip install medtrace==0.1.0 --index-url <index>` | pass (stand-in for TestPyPI) |
+| upload with `twine` to a local package index, then `pip install medtrace==0.1.0 --index-url <index>` | pass before the audit fixes (stand-in for TestPyPI) |
 | TestPyPI / PyPI | **not yet performed** (requires the maintainer's account / trusted publisher) |
 
-Performance (installed wheel, Python 3.12, no other load):
+Performance (installed wheel, Python 3.12):
 
 | records | claims | index | verify | JSON+HTML |
 |---|---|---|---|---|
-| 14 | 14 | – | 1.8 ms | – |
-| 20,000 | 800 | 0.40 s | 0.24 s | 0.43 s |
-| 80,000 | 3,200 | 1.88 s | 0.86 s | 1.25 s |
-| 200,000 | 8,000 | 5.17 s | 2.68 s | 3.57 s |
-| 400,000 | 16,000 | 12.99 s | 6.28 s | 6.76 s |
+| 14 | 14 | – | 2.1 ms | – |
+| 80,000 | 3,200 | 2.7 s | 1.4 s | 1.5 s |
+| 400,000 | 16,000 | 14.7 s | 8.8 s | 8.5 s |
+
+## Independent audits
+
+Two reviewers that had not written the code audited it separately: **A** (verification logic and data
+handling, focused on false support) and **B** (packaging, security, exception handling, usability). Every
+confirmed finding was first reproduced as a failing test (`tests/test_audit_a.py`, `tests/test_audit_b.py`),
+then fixed, then the full suite and install checks were re-run. See CHANGELOG.md for the complete list. The
+most important ones:
+
+* **A1 (false support):** a newer record with an unusable unit/value/timestamp was skipped, so an outdated
+  value was reported `SUPPORTED`. Now `INSUFFICIENT_EVIDENCE` with `UNUSABLE_NEWER_RECORD`.
+* **A2 (false support):** "stable" claims were supported despite large swings inside the window.
+* **A3:** records outside the claimed window could make a claim `CONTRADICTED` via the look-ahead rule.
+* **A5:** different codes (e.g. blood vs urine glucose item ids) sharing a label were compared.
+* **A6 / B1:** near-miss column names (`Available_At`) and whitespace-duplicate headers silently produced
+  wrong data.
+* **B2–B6:** CSV line handling, NaN/`pd.NA`, overflow and recursion errors, CLI tracebacks with exit code 1.
 
 ## Bugs found and fixed during development
 

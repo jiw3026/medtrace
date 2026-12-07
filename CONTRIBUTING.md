@@ -28,7 +28,18 @@ ruff check src tests
 
 ## Releasing (maintainers)
 
-1. Update `src/medtrace/_version.py` and `CHANGELOG.md`.
-2. Push a tag `vX.Y.Z` → the `release` workflow builds, tests the wheel, and publishes to TestPyPI.
-3. Verify `pip install -i https://test.pypi.org/simple/ medtrace==X.Y.Z` in a clean environment.
-4. Publish a GitHub Release → the workflow publishes to PyPI after approval of the `pypi` environment.
+One-time setup:
+
+1. Replace the `OWNER` placeholder (pyproject.toml, README.md, CONTRIBUTING.md) with the real GitHub account;
+   the release workflow refuses to run while it is present.
+2. On test.pypi.org and pypi.org add a *pending trusted publisher*: project `medtrace`, owner/repository of
+   this repo, workflow `release.yml`, environment `testpypi` (TestPyPI) / `pypi` (PyPI).
+3. In GitHub → Settings → Environments create `testpypi` and `pypi`; give `pypi` required reviewers.
+
+Each release:
+
+1. Update `src/medtrace/_version.py`, `CHANGELOG.md` and the release notes.
+2. Push a tag `vX.Y.Z` → build, tests, install checks, TestPyPI upload, re-install from TestPyPI, and a
+   **draft** GitHub Release containing exactly those files.
+3. Check the draft, then publish it → the same files are uploaded to PyPI after approval of the `pypi`
+   environment and re-installed on Linux, Windows and macOS.

@@ -17,7 +17,22 @@ import re
 from dataclasses import dataclass, replace
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-__all__ = ["Concept", "ConceptRegistry", "normalize_concept_text", "default_registry"]
+__all__ = ["Concept", "ConceptRegistry", "normalize_concept_text", "default_registry", "is_missing_concept"]
+
+
+_MISSING_MARKERS = frozenset({"na", "n/a", "nan", "none", "null", "nat", "#n/a", "-"})
+
+
+def is_missing_concept(text: object) -> bool:
+    """``True`` for empty values and common missing-value markers (``NA``, ``N/A``, ...)."""
+    if text is None:
+        return True
+    try:
+        if text != text:  # NaN
+            return True
+    except Exception:  # pragma: no cover
+        pass
+    return str(text).strip().lower() in _MISSING_MARKERS or str(text).strip() == ""
 
 
 def normalize_concept_text(text: object) -> str:
@@ -61,7 +76,7 @@ class Concept:
 
 _BUILTIN: Tuple[Concept, ...] = (
     Concept("sodium", "Sodium", ("molar_concentration", "equivalent_concentration"), "mmol/L",
-            ("na", "serum sodium", "plasma sodium", "sodium serum"), molar_mass=22.98977, valence=1),
+            ("na+", "serum sodium", "plasma sodium", "sodium serum"), molar_mass=22.98977, valence=1),
     Concept("potassium", "Potassium", ("molar_concentration", "equivalent_concentration"), "mmol/L",
             ("k", "serum potassium", "plasma potassium", "potassium serum"), molar_mass=39.0983, valence=1),
     Concept("chloride", "Chloride", ("molar_concentration", "equivalent_concentration"), "mmol/L",
@@ -206,11 +221,11 @@ class ConceptRegistry:
 
     def lookup(self, name: object = None, code: object = None) -> Optional[Concept]:
         """Return a registered concept for ``code`` (preferred) or ``name``."""
-        if code is not None and str(code).strip() != "":
+        if not is_missing_concept(code):
             cid = self._lookup.get("code:" + str(code).strip().lower())
             if cid is not None:
                 return self._by_id[cid]
-        if name is not None and str(name).strip() != "":
+        if not is_missing_concept(name):
             cid = self._lookup.get(normalize_concept_text(name))
             if cid is not None:
                 return self._by_id[cid]
@@ -221,12 +236,23 @@ class ConceptRegistry:
         c = self.lookup(name, code)
         if c is not None:
             return c
-        if name is not None and normalize_concept_text(name) != "":
+        if not is_missing_concept(name) and normalize_concept_text(name) != "":
             n = normalize_concept_text(name)
             return Concept("custom:" + n, str(name).strip(), (), None)
-        if code is not None and str(code).strip() != "":
+        if not is_missing_concept(code):
             n = str(code).strip().lower()
             return Concept("custom:code:" + n, "code " + str(code).strip(), (), None)
+        return None
+
+    def conflict(self, name: object = None, code: object = None) -> Optional[Tuple[str, str]]:
+        """Return ``(name_concept_id, code_concept_id)`` if name and code resolve to different
+        registered concepts, else ``None``."""
+        if is_missing_concept(name) or is_missing_concept(code):
+            return None
+        a = self.lookup(name=name)
+        b = self.lookup(code=code)
+        if a is not None and b is not None and a.id != b.id:
+            return a.id, b.id
         return None
 
     def concepts(self) -> List[Concept]:

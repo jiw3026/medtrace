@@ -183,7 +183,7 @@ def test_parse_number_precision():
     assert parse_number("5.2") == (5.2, pytest.approx(0.05))
     assert parse_number("140")[1] == 0.5
     assert parse_number(140)[1] == 0.5
-    assert parse_number("1.2e3") == (1200.0, pytest.approx(50))
+    assert parse_number("1.2e3") == (1200.0, 0.5)  # precision capped at units (audit A10)
     assert parse_number("  -0.50 ")[1] == pytest.approx(0.005)
     assert parse_number(None) is None
     with pytest.raises(NumberParseError):

@@ -83,7 +83,7 @@ class UnitDef:
 _DEFS: Tuple[Tuple[str, str, float, float, Tuple[str, ...]], ...] = (
     # symbol, dimension, factor, offset, aliases (compared after normalisation)
     ("g/L", "mass_concentration", 1.0, 0.0, ("g/l",)),
-    ("g/dL", "mass_concentration", 10.0, 0.0, ("g/dl", "gm/dl", "gr/dl")),
+    ("g/dL", "mass_concentration", 10.0, 0.0, ("g/dl", "gm/dl")),
     ("mg/dL", "mass_concentration", 0.01, 0.0, ("mg/dl", "mg%")),
     ("mg/L", "mass_concentration", 1e-3, 0.0, ("mg/l",)),
     ("mg/mL", "mass_concentration", 1.0, 0.0, ("mg/ml",)),
@@ -108,7 +108,7 @@ _DEFS: Tuple[Tuple[str, str, float, float, Tuple[str, ...]], ...] = (
      ("10^12/l", "10e12/l", "10^6/ul", "10e6/ul", "m/ul", "mil/ul", "10^6/mm3")),
     ("/uL", "number_concentration", 1e6, 0.0, ("/ul", "cells/ul", "/mm3", "cells/mm3")),
     ("/L", "number_concentration", 1.0, 0.0, ("/l", "cells/l")),
-    ("U/L", "activity_concentration", 1.0, 0.0, ("u/l", "iu/l", "units/l")),
+    ("U/L", "activity_concentration", 1.0, 0.0, ("u/l", "iu/l", "units/l", "mu/ml", "miu/ml")),
     ("kU/L", "activity_concentration", 1e3, 0.0, ("ku/l", "kiu/l")),
     ("U/mL", "activity_concentration", 1e3, 0.0, ("u/ml", "iu/ml")),
     ("mU/L", "activity_concentration", 1e-3, 0.0, ("mu/l", "miu/l", "uiu/ml", "uu/ml")),
@@ -124,8 +124,8 @@ _DEFS: Tuple[Tuple[str, str, float, float, Tuple[str, ...]], ...] = (
     ("/min", "frequency", 1.0, 0.0,
      ("/min", "1/min", "min-1", "bpm", "beats/min", "breaths/min", "insp/min", "per min")),
     ("/h", "frequency", 1.0 / 60.0, 0.0, ("/h", "/hr", "1/h", "per hour")),
-    ("degC", "temperature", 1.0, 0.0, ("degc", "°c", "celsius", "deg c", "c", "℃")),
-    ("degF", "temperature", 5.0 / 9.0, -32.0 * 5.0 / 9.0, ("degf", "°f", "fahrenheit", "deg f", "f", "℉")),
+    ("degC", "temperature", 1.0, 0.0, ("degc", "°c", "celsius", "deg c", "℃")),
+    ("degF", "temperature", 5.0 / 9.0, -32.0 * 5.0 / 9.0, ("degf", "°f", "fahrenheit", "deg f", "℉")),
     ("kg", "mass", 1.0, 0.0, ("kg", "kilogram", "kilograms")),
     ("g", "mass", 1e-3, 0.0, ("g", "gram", "grams")),
     ("mg", "mass", 1e-6, 0.0, ("mg", "milligram", "milligrams")),

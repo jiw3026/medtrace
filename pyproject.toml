@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.21"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -34,7 +34,7 @@ dependencies = []
 [project.optional-dependencies]
 tz = ["tzdata"]
 test = ["pytest>=7", "hypothesis>=6", "pytest-cov>=4"]
-dev = ["medtrace[test]", "build>=1", "twine>=5", "ruff>=0.4"]
+dev = ["medtrace[test]", "build>=1", "twine>=5", "ruff==0.17.*"]
 
 [project.scripts]
 medtrace = "medtrace.cli:main"

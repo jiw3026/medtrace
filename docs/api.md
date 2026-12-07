@@ -17,7 +17,7 @@ Auditor(
     future_match_policy="contradict",  # or "insufficient"
     allow_undated=False,               # allow records without measured_at for selector any/all
     max_listed_ids=20,                 # record ids listed per exclusion reason / flag
-    include_metadata=True,             # include record metadata in provenance
+    include_metadata=False,            # copy extra input columns into provenance (privacy: off by default)
 )
 ```
 
@@ -35,8 +35,10 @@ Auditor(
   disabled and a warning is recorded in `report.metadata["warnings"]`.
 
 Malformed individual claims/records never raise; they become `NOT_VERIFIABLE` results or data issues.
-`ValueError` is raised only for invalid call arguments (e.g. an unparseable `as_of`); `TypeError` when
-`evidence` is a string/path (use `load_evidence`).
+Claim fields with the wrong type (e.g. `comparator=False`, `concept=["K"]`) are `NOT_VERIFIABLE`
+(`claim.schema`), never coerced. NaN / `pd.NA` / `NaT` mean "not provided". `ValueError` is raised only for
+invalid argument values (e.g. an unparseable `as_of`); `TypeError` for arguments of the wrong type
+(e.g. `evidence` given as a string/path — use `load_evidence` — or `patient_id` given as a list).
 
 ### `Auditor.index(evidence) -> EvidenceIndex`
 
@@ -88,8 +90,11 @@ evidence = load_evidence("labs.csv", field_map={"subject_id": "patient_id", "cha
 ```
 
 Both raise `InputError` with file name and line/column for unreadable or structurally invalid files
-(invalid JSON, `NaN` literals, ragged CSV rows, duplicate headers, non-UTF-8, unknown extension …).
-CSV/TSV values are kept as strings; empty cells mean "not provided".
+(invalid JSON, `NaN` literals, duplicate JSON keys, excessive nesting, ragged CSV rows, duplicate or empty
+headers, column names that only nearly match the schema such as `Available_At`, non-UTF-8, unknown extension …).
+CSV/TSV values are kept as strings; empty cells mean "not provided"; quoted multi-line cells are supported.
+With `field_map`, a mapped column always wins; an unmapped column with the same name as a mapping target is kept
+as `source_<name>` (e.g. MIMIC's text `value` becomes `source_value` when `valuenum` is mapped to `value`).
 
 ## Concepts
 

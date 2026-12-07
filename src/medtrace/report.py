@@ -8,12 +8,13 @@ import io
 import json
 import math
 import os
+import sys
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Union
 
-from .schema import Status
+from .schema import Status, safe_str
 
 __all__ = ["VerificationResult", "Report", "DISCLAIMER"]
 
@@ -79,12 +80,14 @@ class VerificationResult:
         })
 
 
-def _clean(o: Any) -> Any:
-    """Make an object strictly JSON serialisable (no NaN / Infinity)."""
+def _clean(o: Any, depth: int = 0) -> Any:
+    """Make an object strictly JSON serialisable (no NaN / Infinity, bounded depth)."""
+    if depth > 60:
+        return "<nested value truncated>"
     if isinstance(o, dict):
-        return {str(k): _clean(v) for k, v in o.items()}
+        return {safe_str(k, 200): _clean(v, depth + 1) for k, v in o.items()}
     if isinstance(o, (list, tuple)):
-        return [_clean(v) for v in o]
+        return [_clean(v, depth + 1) for v in o]
     if isinstance(o, float):
         return o if math.isfinite(o) else str(o)
     if o is None or isinstance(o, (str, int, bool)):
@@ -94,7 +97,7 @@ def _clean(o: Any) -> Any:
     iso = getattr(o, "isoformat", None)
     if callable(iso):
         return iso()
-    return str(o)
+    return safe_str(o)
 
 
 class Report:
@@ -138,10 +141,13 @@ class Report:
 
     # -- text ------------------------------------------------------------------
     def summary(self, print_output: bool = True, max_reason: int = 160) -> str:
+        """Plain-text summary. Control characters in claim ids / reasons are escaped
+        so that untrusted AI output cannot forge lines or send terminal escapes."""
         m = self.metadata
         lines = [
             f"MedTrace {m.get('medtrace_version', '')} verification report",
-            f"patient: {m.get('patient_id') or '(per claim)'}   encounter: {m.get('encounter_id') or '-'}   "
+            f"patient: {_term(m.get('patient_id') or '(per claim)')}   "
+            f"encounter: {_term(m.get('encounter_id') or '-')}   "
             f"as_of: {m.get('as_of') or '-'}",
             f"claims: {len(self.results)}   evidence records: {m.get('n_evidence_records', 0)}",
             "",
@@ -150,17 +156,18 @@ class Report:
             lines.append(f"  {status:<22} {n}")
         lines.append("")
         for r in self.results:
-            reason = r.reason if len(r.reason) <= max_reason else r.reason[: max_reason - 3] + "..."
-            lines.append(f"[{r.status.value}] {r.claim_id}: {reason}")
+            reason = _term(r.reason)
+            reason = reason if len(reason) <= max_reason else reason[: max_reason - 3] + "..."
+            lines.append(f"[{r.status.value}] {_term(r.claim_id)}: {reason}")
             if r.flags:
                 lines.append(f"    flags: {', '.join(r.flags)}")
         for w in m.get("warnings", []):
-            lines.append(f"warning: {w}")
+            lines.append(f"warning: {_term(w)}")
         if self.data_issues.get("counts"):
             lines.append("data issues: " + ", ".join(f"{k}={v}" for k, v in self.data_issues["counts"].items()))
         text = "\n".join(lines)
         if print_output:
-            print(text)
+            _print_safe(text)
         return text
 
     # -- serialisation ---------------------------------------------------------
@@ -193,7 +200,7 @@ class Report:
             ])
         text = buf.getvalue()
         if path is not None:
-            _write(path, text, newline="")
+            _write(path, text, newline="", encoding="utf-8-sig")  # BOM: Excel on Windows reads UTF-8 correctly
         return text
 
     def to_html(self, path: Optional[PathLike] = None, title: str = "MedTrace verification report") -> str:
@@ -201,6 +208,24 @@ class Report:
         if path is not None:
             _write(path, text)
         return text
+
+
+def _term(v: Any) -> str:
+    """Escape control characters (newlines, ANSI/OSC escapes ...) for terminal/log output."""
+    s = "" if v is None else str(v)
+    if s.isprintable():
+        return s
+    return "".join(ch if ch.isprintable() else ch.encode("unicode_escape").decode("ascii") for ch in s)
+
+
+def _print_safe(text: str) -> None:
+    """Print even when the console encoding (e.g. cp1252 on Windows) cannot represent the text."""
+    stream = sys.stdout
+    try:
+        print(text, file=stream)
+    except UnicodeEncodeError:
+        enc = getattr(stream, "encoding", None) or "ascii"
+        print(text.encode(enc, errors="backslashreplace").decode(enc, errors="replace"), file=stream)
 
 
 def _csv_safe(v: Any) -> str:
@@ -211,11 +236,11 @@ def _csv_safe(v: Any) -> str:
     return s
 
 
-def _write(path: PathLike, text: str, newline: Optional[str] = None) -> None:
+def _write(path: PathLike, text: str, newline: Optional[str] = None, encoding: str = "utf-8") -> None:
     p = Path(path)
     if p.parent and not p.parent.exists():
         p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "w", encoding="utf-8", newline=newline) as fh:
+    with open(p, "w", encoding=encoding, newline=newline) as fh:
         fh.write(text)
 
 
