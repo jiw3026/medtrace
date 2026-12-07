@@ -74,3 +74,10 @@ def test_split_sentences_keeps_decimals():
 
 def test_non_string_text():
     assert parse_claim_text(None)[0] is None  # type: ignore[arg-type]
+
+
+def test_negation_guard_reason():
+    # the negation guard is a first line of defence (the grammar would also reject these);
+    # assert the guard itself fires so that removing it is detected
+    for text in ("Potassium is not 5.8 mmol/L", "Creatinine hasn't increased", "No potassium 5.8 mmol/L"):
+        assert parse_claim_text(text) == (None, "negation is not supported")

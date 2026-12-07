@@ -6,7 +6,7 @@ Thanks for helping! MedTrace values **correctness over coverage of features**: a
 ## Setup
 
 ```bash
-git clone https://github.com/OWNER/medtrace && cd medtrace
+git clone https://github.com/jiw3026/medtrace && cd medtrace
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest                    # full suite
@@ -30,11 +30,9 @@ ruff check src tests
 
 One-time setup:
 
-1. Replace the `OWNER` placeholder (pyproject.toml, README.md, CONTRIBUTING.md) with the real GitHub account;
-   the release workflow refuses to run while it is present.
-2. On test.pypi.org and pypi.org add a *pending trusted publisher*: project `medtrace`, owner/repository of
+1. On test.pypi.org and pypi.org add a *pending trusted publisher*: project `medtrace`, owner/repository of
    this repo, workflow `release.yml`, environment `testpypi` (TestPyPI) / `pypi` (PyPI).
-3. In GitHub → Settings → Environments create `testpypi` and `pypi`; give `pypi` required reviewers.
+2. In GitHub → Settings → Environments create `testpypi` and `pypi`; give `pypi` required reviewers.
 
 Each release:
 
