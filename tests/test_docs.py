@@ -25,3 +25,13 @@ def test_readme_python_blocks_run(i, tmp_path, monkeypatch):
 def test_example_scripts_run(script, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     runpy.run_path(str(script), run_name="__main__")
+
+
+def test_validation_cases_all_match():
+    import subprocess
+    import sys
+    script = ROOT / "scripts" / "validation_cases.py"
+    if not script.exists():
+        pytest.skip("scripts not available")
+    out = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout[-2000:]

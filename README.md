@@ -122,7 +122,7 @@ pipeline or an evaluation run. Input/usage errors exit with 2, unexpected intern
 Diagnostic **flags** include `OUTDATED_VALUE_MATCH`, `FUTURE_LEAKAGE_SUSPECTED`, `POSSIBLE_PATIENT_MIXUP`,
 `POSSIBLE_ENCOUNTER_MIXUP`, `VALUE_MATCHES_OTHER_TIME`, `CONFLICTING_RECORDS`, `NON_MONOTONIC`,
 `CLAIM_MORE_PRECISE_THAN_RECORD`, `UNREGISTERED_CONCEPT`, `WINDOW_CLIPPED_TO_AS_OF`, `PARSED_FROM_TEXT`.
-See [docs/rules.md](https://github.com/OWNER/medtrace/blob/main/docs/rules.md) for the full rule reference and decision order.
+See [docs/rules.md](https://github.com/jiw3026/medtrace/blob/main/docs/rules.md) for the full rule reference and decision order.
 
 ## Common schema
 
@@ -155,9 +155,9 @@ See [docs/rules.md](https://github.com/OWNER/medtrace/blob/main/docs/rules.md) f
 | `patient_id`, `encounter_id` | optional; must agree with the verification target |
 | `text` | original sentence (kept for the report) or free text for `kind="text"` |
 
-Full details: [docs/schema.md](https://github.com/OWNER/medtrace/blob/main/docs/schema.md). MIMIC-IV-style column names can be mapped with
+Full details: [docs/schema.md](https://github.com/jiw3026/medtrace/blob/main/docs/schema.md). MIMIC-IV-style column names can be mapped with
 `load_evidence(path, field_map=MIMIC_IV_LABEVENTS_FIELD_MAP)` or `--preset mimic-iv-labevents`
-(see [docs/mapping.md](https://github.com/OWNER/medtrace/blob/main/docs/mapping.md)). No restricted dataset is bundled or required.
+(see [docs/mapping.md](https://github.com/jiw3026/medtrace/blob/main/docs/mapping.md)). No restricted dataset is bundled or required.
 
 ## Concepts
 
@@ -203,7 +203,7 @@ with your own pipeline and verify those.
   loaders (and such records are excluded when passed as Python dicts). Bare `Na` is not an alias for sodium
   (`NA` means missing); use `sodium` or `Na+`. Bare `C`/`F` are not accepted as temperature units.
 
-See [docs/limitations.md](https://github.com/OWNER/medtrace/blob/main/docs/limitations.md) for the complete list.
+See [docs/limitations.md](https://github.com/jiw3026/medtrace/blob/main/docs/limitations.md) for the complete list.
 
 ## Privacy
 
@@ -219,9 +219,9 @@ See [docs/limitations.md](https://github.com/OWNER/medtrace/blob/main/docs/limit
 
 ## Documentation
 
-[Python API](https://github.com/OWNER/medtrace/blob/main/docs/api.md) · [CLI](https://github.com/OWNER/medtrace/blob/main/docs/cli.md) · [Schema](https://github.com/OWNER/medtrace/blob/main/docs/schema.md) · [Rules & statuses](https://github.com/OWNER/medtrace/blob/main/docs/rules.md) ·
-[Mapping your data](https://github.com/OWNER/medtrace/blob/main/docs/mapping.md) · [Limitations](https://github.com/OWNER/medtrace/blob/main/docs/limitations.md) · [Release notes](https://github.com/OWNER/medtrace/blob/main/docs/release-notes-0.1.0.md) · [Changelog](https://github.com/OWNER/medtrace/blob/main/CHANGELOG.md) ·
-[Contributing](https://github.com/OWNER/medtrace/blob/main/CONTRIBUTING.md) · [Security](https://github.com/OWNER/medtrace/blob/main/SECURITY.md)
+[Python API](https://github.com/jiw3026/medtrace/blob/main/docs/api.md) · [CLI](https://github.com/jiw3026/medtrace/blob/main/docs/cli.md) · [Schema](https://github.com/jiw3026/medtrace/blob/main/docs/schema.md) · [Rules & statuses](https://github.com/jiw3026/medtrace/blob/main/docs/rules.md) ·
+[Mapping your data](https://github.com/jiw3026/medtrace/blob/main/docs/mapping.md) · [Verify it yourself](https://github.com/jiw3026/medtrace/blob/main/docs/verification.md) · [Validation cases](https://github.com/jiw3026/medtrace/blob/main/docs/validation-cases.md) · [Limitations](https://github.com/jiw3026/medtrace/blob/main/docs/limitations.md) · [Release notes](https://github.com/jiw3026/medtrace/blob/main/docs/release-notes-0.1.0.md) · [Changelog](https://github.com/jiw3026/medtrace/blob/main/CHANGELOG.md) ·
+[Contributing](https://github.com/jiw3026/medtrace/blob/main/CONTRIBUTING.md) · [Security](https://github.com/jiw3026/medtrace/blob/main/SECURITY.md)
 
 ## License
 

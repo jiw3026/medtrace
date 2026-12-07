@@ -40,10 +40,10 @@ dev = ["medtrace[test]", "build>=1", "twine>=5", "ruff==0.17.*"]
 medtrace = "medtrace.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/OWNER/medtrace"
-Documentation = "https://github.com/OWNER/medtrace/tree/main/docs"
-Issues = "https://github.com/OWNER/medtrace/issues"
-Changelog = "https://github.com/OWNER/medtrace/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/jiw3026/medtrace"
+Documentation = "https://github.com/jiw3026/medtrace/tree/main/docs"
+Issues = "https://github.com/jiw3026/medtrace/issues"
+Changelog = "https://github.com/jiw3026/medtrace/blob/main/CHANGELOG.md"
 
 [tool.hatch.version]
 path = "src/medtrace/_version.py"
@@ -75,3 +75,6 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B"]
 ignore = ["B904", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E501"]
