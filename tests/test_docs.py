@@ -35,3 +35,13 @@ def test_validation_cases_all_match():
         pytest.skip("scripts not available")
     out = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
     assert out.returncode == 0, out.stdout[-2000:]
+
+
+def test_unit_constants_agree_with_independent_reference():
+    import subprocess
+    import sys
+    script = ROOT / "scripts" / "check_unit_constants.py"
+    if not script.exists():
+        pytest.skip("scripts not available")
+    out = subprocess.run([sys.executable, str(script)], capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout[-3000:]

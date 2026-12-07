@@ -31,8 +31,42 @@ jobs:
       - run: python -m pip install -e ".[test]"
       - name: Human-reviewable validation cases (docs/validation-cases.md)
         run: python scripts/validation_cases.py
+      - name: Unit constants vs independent reference (IUPAC atomic weights, SI factors)
+        run: python scripts/check_unit_constants.py
       - name: Mutation check (deliberately broken safety rules must be caught by the tests)
         run: python scripts/mutation_check.py
+      - name: MedTrace-Bench (label invariants + evaluation)
+        run: |
+          python benchmark/check_bench.py
+          python benchmark/evaluate.py --out bench-results
+      - name: MIMIC-IV validation pipeline on a synthetic file with the MIMIC layout
+        run: |
+          python validation/make_synthetic_mimic_fixture.py fixture
+          python validation/validate_mimic_demo.py --data-dir fixture --out mimic-out --per-category 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verification-results
+          path: |
+            bench-results/
+            mimic-out/REPORT.md
+            mimic-out/summary.json
+
+  notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build nbformat nbclient ipykernel
+      - run: python -m build --wheel && python -m pip install dist/*.whl
+      - name: Execute notebooks top to bottom
+        env:
+          MIMIC_DEMO_DIR: mimic-demo
+        run: |
+          for nb in notebooks/0*.ipynb; do
+            python -c "import nbformat,nbclient,sys; nb=nbformat.read(sys.argv[1],as_version=4); nbclient.NotebookClient(nb,timeout=900,kernel_name='python3').execute(); print('OK', sys.argv[1])" "$nb"
+          done
 
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python }})

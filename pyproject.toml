@@ -52,7 +52,7 @@ path = "src/medtrace/_version.py"
 packages = ["src/medtrace"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/medtrace", "tests", "docs", "examples", "scripts", "README.md", "LICENSE", "CHANGELOG.md",
+include = ["src/medtrace", "tests", "docs", "examples", "scripts", "benchmark", "validation", "recipes", "integrations", "notebooks", "README.md", "LICENSE", "CHANGELOG.md",
            "CONTRIBUTING.md", "SECURITY.md", "pyproject.toml"]
 
 [tool.pytest.ini_options]
@@ -70,6 +70,7 @@ skip_covered = false
 
 [tool.ruff]
 line-length = 120
+extend-exclude = ["notebooks/*.ipynb"]
 target-version = "py310"
 
 [tool.ruff.lint]
@@ -78,3 +79,7 @@ ignore = ["B904", "B905"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/*" = ["E501"]
+"benchmark/*" = ["E501"]
+"validation/*" = ["E501"]
+"notebooks/*" = ["E501"]
+"examples/*" = ["E501"]

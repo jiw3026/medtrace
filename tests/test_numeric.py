@@ -95,7 +95,7 @@ def test_converted_value_recorded_in_provenance():
 
 
 def test_claim_unit_incompatible_with_concept():
-    r = one(val("potassium", 5.8, "mg/dL"), ev(5.8))
+    r = one(val("potassium", 5.8, "U/L"), ev(5.8))
     assert r.status == S.NOT_VERIFIABLE and r.rule == "unit.incompatible"
 
 

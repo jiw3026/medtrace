@@ -3,8 +3,11 @@ import json
 import math
 from datetime import datetime, timedelta, timezone
 
-from hypothesis import HealthCheck, assume, given, settings
-from hypothesis import strategies as st
+import pytest
+
+pytest.importorskip("hypothesis", reason="property-based tests need 'hypothesis' (pip install medtrace[test])")
+from hypothesis import HealthCheck, assume, given, settings  # noqa: E402
+from hypothesis import strategies as st  # noqa: E402
 
 from medtrace import Auditor, Status, parse_claim_text
 from medtrace.concepts import ConceptRegistry

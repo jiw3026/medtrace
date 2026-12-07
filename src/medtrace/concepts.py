@@ -38,7 +38,7 @@ def is_missing_concept(text: object) -> bool:
 def normalize_concept_text(text: object) -> str:
     """Normalise spelling only: case, whitespace, ``_``/``-`` separators."""
     s = str(text).strip().lower()
-    s = re.sub(r"[_\-]+", " ", s)
+    s = re.sub(r"[_\-,]+", " ", s)  # "Calcium, Total" (MIMIC) == "calcium total"
     s = re.sub(r"\s+", " ", s)
     return s.strip(" .:")
 
@@ -75,11 +75,13 @@ class Concept:
 
 
 _BUILTIN: Tuple[Concept, ...] = (
-    Concept("sodium", "Sodium", ("molar_concentration", "equivalent_concentration"), "mmol/L",
+    Concept("sodium", "Sodium", ("molar_concentration", "equivalent_concentration", "mass_concentration"), "mmol/L",
             ("na+", "serum sodium", "plasma sodium", "sodium serum"), molar_mass=22.98977, valence=1),
-    Concept("potassium", "Potassium", ("molar_concentration", "equivalent_concentration"), "mmol/L",
+    Concept("potassium", "Potassium", ("molar_concentration", "equivalent_concentration", "mass_concentration"),
+            "mmol/L",
             ("k", "serum potassium", "plasma potassium", "potassium serum"), molar_mass=39.0983, valence=1),
-    Concept("chloride", "Chloride", ("molar_concentration", "equivalent_concentration"), "mmol/L",
+    Concept("chloride", "Chloride", ("molar_concentration", "equivalent_concentration", "mass_concentration"),
+            "mmol/L",
             ("cl", "serum chloride", "chloride serum"), molar_mass=35.453, valence=1),
     Concept("bicarbonate", "Bicarbonate", ("molar_concentration", "equivalent_concentration"), "mmol/L",
             ("hco3", "bicarb", "serum bicarbonate"), valence=1),
@@ -95,7 +97,7 @@ _BUILTIN: Tuple[Concept, ...] = (
     Concept("urea", "Urea", ("mass_concentration", "molar_concentration"), "mmol/L",
             ("serum urea",), molar_mass=60.06),
     Concept("calcium", "Calcium (total)", ("mass_concentration", "molar_concentration", "equivalent_concentration"),
-            "mg/dL", ("ca", "total calcium", "serum calcium"), molar_mass=40.078, valence=2),
+            "mg/dL", ("ca", "total calcium", "serum calcium", "calcium total"), molar_mass=40.078, valence=2),
     Concept("ionized calcium", "Calcium (ionized)",
             ("mass_concentration", "molar_concentration", "equivalent_concentration"),
             "mmol/L", ("ica", "free calcium", "calcium ionized"), molar_mass=40.078, valence=2),
@@ -129,7 +131,7 @@ _BUILTIN: Tuple[Concept, ...] = (
     Concept("troponin i", "Troponin I", ("mass_concentration",), "ng/L", ("tni", "ctni", "cardiac troponin i")),
     Concept("troponin t", "Troponin T", ("mass_concentration",), "ng/L", ("tnt", "ctnt", "cardiac troponin t")),
     Concept("inr", "International normalized ratio", ("dimensionless",), "1",
-            ("international normalized ratio", "pt inr"), unitless=True),
+            ("international normalized ratio", "pt inr", "inr(pt)", "inr (pt)"), unitless=True),
     Concept("ph", "pH (blood)", ("dimensionless",), "1", ("blood ph", "arterial ph"), unitless=True),
     Concept("pco2", "pCO2", ("pressure",), "mmHg", ("paco2", "partial pressure of carbon dioxide")),
     Concept("po2", "pO2", ("pressure",), "mmHg", ("pao2", "partial pressure of oxygen")),

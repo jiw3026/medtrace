@@ -1,7 +1,11 @@
 """Targeted mutation testing: deliberately break safety-critical rules and check the test suite notices.
 
-Each mutation is a realistic bug (e.g. "forgot the as_of filter"). A mutation is KILLED if at least one test
-fails. A SURVIVED mutation means the tests would not have caught that bug.
+Each mutation is a realistic bug (e.g. "forgot the as_of filter"). Procedure:
+  1. baseline: the unmodified suite must pass against a temporary copy of src/ (otherwise abort, exit 2);
+  2. per mutation: apply it (SKIPPED if the anchor is not found exactly once), confirm that `import medtrace`
+     resolves to the mutated copy (INVALID otherwise), run the suite with a JUnit report;
+  3. KILLED only if pytest exits 1 with at least one test *failure*; collection/import/usage errors are INVALID.
+Exit code 0 only if every mutation is KILLED (SKIPPED and INVALID count as failures, never drop out).
 
 Usage:  python scripts/mutation_check.py            (from the repository root; needs pytest + hypothesis)
 """
@@ -106,9 +110,69 @@ MUTATIONS = [
 ]
 
 
-def main() -> int:
-    results = []
+STATUS_HELP = {
+    "KILLED": "at least one test failed on an assertion while the mutated source was imported",
+    "SURVIVED": "all tests passed against the mutated source: the tests would NOT catch this bug",
+    "INVALID": "tests could not run properly (collection/import/usage error) - says nothing about the tests",
+    "SKIPPED": "the mutation could not be applied (anchor text not found exactly once)",
+}
+
+
+def _run_pytest(src: Path, tmp: str, junit: Path):
+    env = dict(os.environ, PYTHONPATH=str(src), PYTHONDONTWRITEBYTECODE="1",
+               MEDTRACE_EXPECT_SRC=str(src / "medtrace"))
+    return subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider",
+                           "-m", "not perf", f"--junitxml={junit}", str(ROOT / "tests")],
+                          cwd=tmp, env=env, capture_output=True, text=True)
+
+
+def _junit_counts(junit: Path):
+    import xml.etree.ElementTree as ET
+    if not junit.exists():
+        return None
+    root = ET.parse(junit).getroot()
+    suites = [root] if root.tag == "testsuite" else list(root)
+    tot = {"tests": 0, "failures": 0, "errors": 0}
+    for s in suites:
+        for k in tot:
+            tot[k] += int(s.get(k, 0))
+    return tot
+
+
+def _imported_path(src: Path, tmp: str) -> str:
+    env = dict(os.environ, PYTHONPATH=str(src), PYTHONDONTWRITEBYTECODE="1")
+    out = subprocess.run([sys.executable, "-c", "import medtrace, os; print(os.path.realpath(medtrace.__file__))"],
+                         cwd=tmp, env=env, capture_output=True, text=True)
+    return out.stdout.strip()
+
+
+def classify(proc, counts) -> str:
+    # pytest exit codes: 0 all passed, 1 some tests failed, 2 interrupted (e.g. collection errors),
+    # 3 internal error, 4 usage error, 5 no tests collected
+    if proc.returncode == 0:
+        return "SURVIVED"
+    if proc.returncode == 1 and counts is not None and counts["failures"] > 0:
+        return "KILLED"
+    return "INVALID"
+
+
+def main(run_baseline: bool = True) -> int:
     t_start = time.time()
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "src"
+        shutil.copytree(ROOT / "src", src)
+        imported = _imported_path(src, tmp)
+        if not imported.startswith(os.path.realpath(str(src))):
+            print(f"BASELINE INVALID: medtrace imported from {imported}, not from the temporary copy")
+            return 2
+        proc = _run_pytest(src, tmp, Path(tmp) / "baseline.xml") if run_baseline else None
+        if proc is not None and proc.returncode != 0:
+            print("BASELINE FAILED: the unmodified test suite does not pass; mutation results would be meaningless")
+            print(proc.stdout[-3000:], proc.stderr[-2000:])
+            return 2
+        if proc is not None:
+            print(f"baseline: unmodified suite passes ({_junit_counts(Path(tmp) / 'baseline.xml')})")
+    results = []
     for i, (area, desc, fname, old, new) in enumerate(MUTATIONS, 1):
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "src"
@@ -116,23 +180,29 @@ def main() -> int:
             target = src / "medtrace" / fname
             text = target.read_text(encoding="utf-8")
             if text.count(old) != 1:
-                print(f"[{i:2d}] SKIPPED (anchor not found exactly once): {desc}")
-                results.append((area, desc, "SKIPPED"))
-                continue
-            target.write_text(text.replace(old, new), encoding="utf-8")
-            env = dict(os.environ, PYTHONPATH=str(src), PYTHONDONTWRITEBYTECODE="1")
-            proc = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider",
-                                   "-m", "not perf", str(ROOT / "tests")],
-                                  cwd=tmp, env=env, capture_output=True, text=True)
-            killed = proc.returncode != 0
-            first = next((ln for ln in proc.stdout.splitlines() if ln.startswith("FAILED")), "")
-            status = "KILLED" if killed else "SURVIVED"
-            print(f"[{i:2d}] {status:8s} {area:12s} {desc}  {first[:90]}", flush=True)
+                status, detail = "SKIPPED", f"anchor found {text.count(old)} times"
+            else:
+                target.write_text(text.replace(old, new), encoding="utf-8")
+                assert new in target.read_text(encoding="utf-8")
+                imported = _imported_path(src, tmp)
+                if not imported.startswith(os.path.realpath(str(src))):
+                    status, detail = "INVALID", f"imported {imported} instead of the mutated copy"
+                else:
+                    junit = Path(tmp) / "r.xml"
+                    proc = _run_pytest(src, tmp, junit)
+                    counts = _junit_counts(junit)
+                    status = classify(proc, counts)
+                    first = next((ln for ln in proc.stdout.splitlines() if ln.startswith(("FAILED", "ERROR"))), "")
+                    detail = f"exit={proc.returncode} {counts} {first[:80]}"
+            print(f"[{i:2d}] {status:8s} {area:12s} {desc}  {detail}", flush=True)
             results.append((area, desc, status))
-    killed = sum(1 for r in results if r[2] == "KILLED")
-    total = sum(1 for r in results if r[2] != "SKIPPED")
-    print(f"\n{killed}/{total} mutations killed in {time.time() - t_start:.0f}s")
-    return 0 if killed == total else 1
+    n = len(results)
+    by = {k: sum(1 for r in results if r[2] == k) for k in STATUS_HELP}
+    print(f"\n{by['KILLED']}/{n} KILLED, {by['SURVIVED']} SURVIVED, {by['INVALID']} INVALID, {by['SKIPPED']} SKIPPED "
+          f"({time.time() - t_start:.0f}s)")
+    for k, v in STATUS_HELP.items():
+        print(f"  {k:8s} {v}")
+    return 0 if by["KILLED"] == n else 1
 
 
 if __name__ == "__main__":

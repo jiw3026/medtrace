@@ -84,6 +84,7 @@ Every claim passes through the same pipeline. Each step adds a check (`rule`, `o
 | `WINDOW_CLIPPED_TO_AS_OF` | claim window extended past `as_of` |
 | `PARSED_FROM_TEXT` | claim was produced by the text parser |
 | `UNUSABLE_NEWER_RECORD` | a newer (or undatable) record exists but is unusable; verdict downgraded |
+| `AVAILABILITY_ASSUMED` | a deciding record had no `available_at`; it was assumed available at `measured_at` |
 | `UNUSABLE_RECORD_IN_SCOPE` | an unusable record inside the deciding scope; verdict downgraded |
 
 ## Exclusion reasons (`result.excluded`)

@@ -76,7 +76,7 @@ def test_round_trip():
 
 def test_concept_rejects_invalid_dimension():
     with pytest.raises(UnitError) as e:
-        convert(5.0, parse_unit("mg/dL"), parse_unit("mmol/L"), REG.get("potassium"))
+        convert(5.0, parse_unit("U/L"), parse_unit("mmol/L"), REG.get("potassium"))
     assert e.value.code == "unit_incompatible"
     with pytest.raises(UnitError):
         convert(5.0, parse_unit("%"), parse_unit("%"), REG.get("potassium"))

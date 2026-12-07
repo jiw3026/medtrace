@@ -1,0 +1,1572 @@
+{
+ "summary": {
+  "patients": 20,
+  "extraction": {
+   "claims_extracted": 168,
+   "claims_rejected_by_validator": 0,
+   "sentences_unextracted": 28,
+   "extraction_errors": 0
+  },
+  "verification": {
+   "SUPPORTED": 162,
+   "NOT_VERIFIABLE": 2,
+   "CONTRADICTED": 3,
+   "INSUFFICIENT_EVIDENCE": 1
+  },
+  "flags": {
+   "NON_MONOTONIC": 19
+  }
+ },
+ "claims": [
+  {
+   "patient_id": "SP001",
+   "claim_id": "c1",
+   "text": "WBC is climbing, from 11.5 to 18.4 and now 21.7 x10^9/L at 00:00 today",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "11.5 -> 21.7 10^9/L from 2026-05-29T08:00:00Z to 2026-05-30T00:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c2",
+   "text": "now 21.7 x10^9/L at 00:00 today",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 21.7 10^9/L matches claim = 21.7 10^9/L"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c3",
+   "text": "went up from 3.1 to 3.8 mmol/L on the 16:00 sample yesterday",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "3.1 -> 3.8 mmol/L from 2026-05-29T08:00:00Z to 2026-05-29T16:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c4",
+   "text": "3.8 mmol/L on the 16:00 sample yesterday",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 3.8 mmol/L matches claim = 3.8 mmol/L"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c5",
+   "text": "Hemoglobin fell from 12.9 to 10.2 g/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "12.9 -> 10.2 g/dL from 2026-05-29T08:00:00Z to 2026-05-29T15:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c6",
+   "text": "Hemoglobin fell from 12.9 to 10.2 g/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-29T15:00:00Z: 10.2 g/dL matches claim = 10.2 g/dL"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c7",
+   "text": "Sodium has corrected from 130 to 143 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "130 -> 143 mmol/L from 2026-05-29T08:00:00Z to 2026-05-29T22:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c8",
+   "text": "Sodium has corrected from 130 to 143 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-29T22:00:00Z: 143 mmol/L matches claim = 143 mmol/L"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c9",
+   "text": "potassium has recovered from 3.4 to 4.4 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "3.4 -> 4.4 mmol/L from 2026-05-29T06:00:00Z to 2026-05-29T22:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c10",
+   "text": "potassium has recovered from 3.4 to 4.4 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-29T22:00:00Z: 4.4 mmol/L matches claim = 4.4 mmol/L"
+  },
+  {
+   "patient_id": "SP001",
+   "claim_id": "c11",
+   "text": "most recently 167 mg/dL at 22:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 167 mg/dL matches claim = 167 mg/dL"
+  },
+  {
+   "patient_id": "SP002",
+   "claim_id": "c1",
+   "text": "Hemoglobin has risen steadily, from 8.1 to 9.4 and now 11.1 g/dL at 00:00 today",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "8.1 -> 11.1 g/dL from 2026-05-08T07:00:00Z to 2026-05-09T00:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP002",
+   "claim_id": "c2",
+   "text": "now 11.1 g/dL at 00:00 today",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 11.1 g/dL matches claim = 11.1 g/dL"
+  },
+  {
+   "patient_id": "SP002",
+   "claim_id": "c3",
+   "text": "Lactate went up from 2.6 to 4.8 mmol/L on the 14:00 sample yesterday",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "2.6 -> 4.8 mmol/L from 2026-05-08T07:00:00Z to 2026-05-08T14:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP002",
+   "claim_id": "c4",
+   "text": "4.8 mmol/L on the 14:00 sample yesterday",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 4.8 mmol/L matches claim = 4.8 mmol/L"
+  },
+  {
+   "patient_id": "SP002",
+   "claim_id": "c5",
+   "text": "Sodium rose from 142 to 148 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "142 -> 148 mmol/L from 2026-05-08T07:00:00Z to 2026-05-08T14:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP002",
+   "claim_id": "c6",
+   "text": "Sodium rose from 142 to 148 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-08T14:00:00Z: 148 mmol/L matches claim = 148 mmol/L"
+  },
+  {
+   "patient_id": "SP002",
+   "claim_id": "c7",
+   "text": "has come back to 3.6 mmol/L on the 22:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 3.6 mmol/L matches claim = 3.6 mmol/L"
+  },
+  {
+   "patient_id": "SP003",
+   "claim_id": "c1",
+   "text": "Creatinine jumped from 0.8 to 3.0 mg/dL yesterday afternoon",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "0.8 -> 1.2 mg/dL from 2026-05-25T08:00:00Z to 2026-05-26T06:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP003",
+   "claim_id": "c2",
+   "text": "is now 1.2 mg/dL on this morning's 06:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 1.2 mg/dL matches claim = 1.2 mg/dL"
+  },
+  {
+   "patient_id": "SP003",
+   "claim_id": "c3",
+   "text": "Lactate has cleared, from 4.2 to 0.9 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "4.2 -> 0.9 mmol/L from 2026-05-25T06:00:00Z to 2026-05-26T06:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP003",
+   "claim_id": "c4",
+   "text": "Lactate has cleared, from 4.2 to 0.9 mmol/L, and the 06:00 repeat is again 0.9",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 0.9 mmol/L matches claim = 0.9 mmol/L"
+  },
+  {
+   "patient_id": "SP003",
+   "claim_id": "c5",
+   "text": "WBC spiked from 4.8 to 15.5",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "4.8 -> 5.7 10^9/L from 2026-05-25T08:00:00Z to 2026-05-26T00:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP003",
+   "claim_id": "c6",
+   "text": "is back to 5.7 x10^9/L as of midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 5.7 10^9/L matches claim = 5.7 10^9/L"
+  },
+  {
+   "patient_id": "SP003",
+   "claim_id": "c7",
+   "text": "Sodium is mildly low and steady at 133 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-26T00:00:00Z: 133 mmol/L matches claim = 133 mmol/L"
+  },
+  {
+   "patient_id": "SP003",
+   "claim_id": "c8",
+   "text": "steady at 133 mmol/L",
+   "status": "NOT_VERIFIABLE",
+   "rule": "trend.threshold",
+   "flags": [],
+   "reason": "'stable' is ambiguous without an explicit threshold (maximum allowed change)"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c1",
+   "text": "a potassium of 6.0 mmol/L at 23:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 6 mmol/L matches claim = 6 mmol/L"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c2",
+   "text": "a potassium of 6.0 mmol/L at 23:00 (up from 3.4 and then 4.0)",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "3.4 -> 6 mmol/L from 2026-05-31T08:00:00Z to 2026-05-31T23:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c3",
+   "text": "a lactate that has risen from 2.2 to 2.9 and now 5.2 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "2.2 -> 5.2 mmol/L from 2026-05-31T06:00:00Z to 2026-05-31T23:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c4",
+   "text": "now 5.2 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-31T23:00:00Z: 5.2 mmol/L matches claim = 5.2 mmol/L"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c5",
+   "text": "Hemoglobin dropped sharply from 14.2 to 7.7 g/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "14.2 -> 7.7 g/dL from 2026-05-31T08:00:00Z to 2026-06-01T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c6",
+   "text": "was still 7.7 g/dL at 00:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 7.7 g/dL matches claim = 7.7 g/dL"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c7",
+   "text": "Creatinine is high but improving, from 3.5 to 2.7 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "3.5 -> 2.7 mg/dL from 2026-05-31T07:00:00Z to 2026-06-01T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c8",
+   "text": "from 3.5 to 2.7 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-01T00:00:00Z: 2.7 mg/dL matches claim = 2.7 mg/dL"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c9",
+   "text": "WBC is trending down, from 20.0 to 9.5 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "20 -> 9.5 10^9/L from 2026-05-31T08:00:00Z to 2026-06-01T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP004",
+   "claim_id": "c10",
+   "text": "from 20.0 to 9.5 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-01T00:00:00Z: 9.5 10^9/L matches claim = 9.5 10^9/L"
+  },
+  {
+   "patient_id": "SP005",
+   "claim_id": "c1",
+   "text": "Potassium is 5.5 mmol/L on this morning's 06:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 5.5 mmol/L matches claim = 5.5 mmol/L"
+  },
+  {
+   "patient_id": "SP005",
+   "claim_id": "c2",
+   "text": "Sodium has climbed from 132 to 146 and then 148 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "132 -> 148 mmol/L from 2026-06-12T06:00:00Z to 2026-06-12T22:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP005",
+   "claim_id": "c3",
+   "text": "then 148 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-12T22:00:00Z: 148 mmol/L matches claim = 148 mmol/L"
+  },
+  {
+   "patient_id": "SP005",
+   "claim_id": "c4",
+   "text": "WBC keeps rising, from 15.2 to 17.6 and then 18.1 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "15.2 -> 18.1 10^9/L from 2026-06-12T08:00:00Z to 2026-06-12T23:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP005",
+   "claim_id": "c5",
+   "text": "then 18.1 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-12T23:00:00Z: 18.1 10^9/L matches claim = 18.1 10^9/L"
+  },
+  {
+   "patient_id": "SP005",
+   "claim_id": "c6",
+   "text": "Lactate improved from 5.1 to 3.1 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "5.1 -> 3.1 mmol/L from 2026-06-12T06:00:00Z to 2026-06-12T15:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP005",
+   "claim_id": "c7",
+   "text": "Lactate improved from 5.1 to 3.1 mmol/L but has not been rechecked since 15:00 yesterday",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 3.1 mmol/L matches claim = 3.1 mmol/L"
+  },
+  {
+   "patient_id": "SP005",
+   "claim_id": "c8",
+   "text": "Glucose remains high at 190 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-12T22:00:00Z: 190 mg/dL matches claim = 190 mg/dL"
+  },
+  {
+   "patient_id": "SP006",
+   "claim_id": "c1",
+   "text": "WBC is still raised at 18.2 x10^9/L on the 22:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 18.2 10^9/L matches claim = 18.2 10^9/L"
+  },
+  {
+   "patient_id": "SP006",
+   "claim_id": "c2",
+   "text": "now 1.8 mg/dL at midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 1.8 mg/dL matches claim = 1.8 mg/dL"
+  },
+  {
+   "patient_id": "SP006",
+   "claim_id": "c3",
+   "text": "is back to 137 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-12T22:00:00Z: 137 mmol/L matches claim = 137 mmol/L"
+  },
+  {
+   "patient_id": "SP006",
+   "claim_id": "c4",
+   "text": "Hemoglobin was last 14.3 g/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-12T15:00:00Z: 14.3 g/dL matches claim = 14.3 g/dL"
+  },
+  {
+   "patient_id": "SP006",
+   "claim_id": "c5",
+   "text": "Hemoglobin was last 14.3 g/dL, up from 11.8",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "11.8 -> 14.3 g/dL from 2026-05-12T07:00:00Z to 2026-05-12T15:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c1",
+   "text": "has risen again to 5.0 mmol/L on the 23:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 5 mmol/L matches claim = 5 mmol/L"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c2",
+   "text": "Hemoglobin fell from 10.1 to 8.3 g/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "10.1 -> 8.3 g/dL from 2026-05-22T06:00:00Z to 2026-05-22T15:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c3",
+   "text": "Hemoglobin fell from 10.1 to 8.3 g/dL and has not been repeated since 15:00 yesterday",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 8.3 g/dL matches claim = 8.3 g/dL"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c4",
+   "text": "Creatinine fell from 3.6 to 0.7 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "3.6 -> 0.7 mg/dL from 2026-05-22T06:00:00Z to 2026-05-22T14:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c5",
+   "text": "Creatinine fell from 3.6 to 0.7 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-22T14:00:00Z: 0.7 mg/dL matches claim = 0.7 mg/dL"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c6",
+   "text": "Glucose has come down from about 184 to 90 and now 84 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "183 -> 84 mg/dL from 2026-05-22T06:00:00Z to 2026-05-23T06:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c7",
+   "text": "now 84 mg/dL on the 06:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 84 mg/dL matches claim = 84 mg/dL"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c8",
+   "text": "WBC improved to 12.8 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-23T00:00:00Z: 12.8 10^9/L matches claim = 12.8 10^9/L"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c9",
+   "text": "WBC improved to 12.8 x10^9/L from a peak of 18.8",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "17.4 -> 12.8 10^9/L from 2026-05-22T08:00:00Z to 2026-05-23T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c10",
+   "text": "Sodium has settled at 138 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-23T00:00:00Z: 138 mmol/L matches claim = 138 mmol/L"
+  },
+  {
+   "patient_id": "SP007",
+   "claim_id": "c11",
+   "text": "after dropping from 147 to 131",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "147 -> 138 mmol/L from 2026-05-22T07:00:00Z to 2026-05-23T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP008",
+   "claim_id": "c1",
+   "text": "Creatinine rose sharply from 1.2 to 3.4 mg/dL overnight",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "1.2 -> 2.9 mg/dL from 2026-06-24T08:00:00Z to 2026-06-25T06:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP008",
+   "claim_id": "c2",
+   "text": "is 2.9 mg/dL on this morning's 06:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 2.9 mg/dL matches claim = 2.9 mg/dL"
+  },
+  {
+   "patient_id": "SP008",
+   "claim_id": "c3",
+   "text": "Hemoglobin dropped from 12.4 to 9.4 g/dL on that same sample",
+   "status": "CONTRADICTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "8.8 -> 9.4 g/dL from 2026-06-24T07:00:00Z to 2026-06-25T06:00:00Z is 'increasing', not 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP008",
+   "claim_id": "c4",
+   "text": "9.4 g/dL on that same sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 9.4 g/dL matches claim = 9.4 g/dL"
+  },
+  {
+   "patient_id": "SP008",
+   "claim_id": "c5",
+   "text": "Sodium has fallen from 147 to 132 and is now 130 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "147 -> 130 mmol/L from 2026-06-24T07:00:00Z to 2026-06-25T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP008",
+   "claim_id": "c6",
+   "text": "is now 130 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-25T00:00:00Z: 130 mmol/L matches claim = 130 mmol/L"
+  },
+  {
+   "patient_id": "SP008",
+   "claim_id": "c7",
+   "text": "WBC was last 21.1 x10^9/L yesterday afternoon",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-24T14:00:00Z: 21.1 10^9/L matches claim = 21.1 10^9/L"
+  },
+  {
+   "patient_id": "SP008",
+   "claim_id": "c8",
+   "text": "Glucose is 171 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-25T06:00:00Z: 171 mg/dL matches claim = 171 mg/dL"
+  },
+  {
+   "patient_id": "SP008",
+   "claim_id": "c9",
+   "text": "potassium was last 3.8 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-24T16:00:00Z: 3.8 mmol/L matches claim = 3.8 mmol/L"
+  },
+  {
+   "patient_id": "SP009",
+   "claim_id": "c1",
+   "text": "Creatinine dropped from 2.3 to 1.2",
+   "status": "CONTRADICTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "2.3 -> 3.2 mg/dL from 2026-05-07T06:00:00Z to 2026-05-07T22:00:00Z is 'increasing', not 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP009",
+   "claim_id": "c2",
+   "text": "rebounded to 3.2 mg/dL on the 22:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 3.2 mg/dL matches claim = 3.2 mg/dL"
+  },
+  {
+   "patient_id": "SP009",
+   "claim_id": "c3",
+   "text": "WBC jumped from 6.1 to 20.0",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "6.1 -> 15 10^9/L from 2026-05-07T07:00:00Z to 2026-05-08T00:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP009",
+   "claim_id": "c4",
+   "text": "is now 15.0 x10^9/L at midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 15 10^9/L matches claim = 15 10^9/L"
+  },
+  {
+   "patient_id": "SP009",
+   "claim_id": "c5",
+   "text": "Lactate has improved steadily, from 3.5 to 1.5 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "3.5 -> 1.5 mmol/L from 2026-05-07T08:00:00Z to 2026-05-07T22:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP009",
+   "claim_id": "c6",
+   "text": "from 3.5 to 1.5 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-07T22:00:00Z: 1.5 mmol/L matches claim = 1.5 mmol/L"
+  },
+  {
+   "patient_id": "SP009",
+   "claim_id": "c7",
+   "text": "Sodium is 141 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-08T00:00:00Z: 141 mmol/L matches claim = 141 mmol/L"
+  },
+  {
+   "patient_id": "SP009",
+   "claim_id": "c8",
+   "text": "Glucose came down from 217 to 146 mg/dL yesterday afternoon",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "217 -> 146 mg/dL from 2026-05-07T08:00:00Z to 2026-05-07T14:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP009",
+   "claim_id": "c9",
+   "text": "Glucose came down from 217 to 146 mg/dL yesterday afternoon",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-07T14:00:00Z: 146 mg/dL matches claim = 146 mg/dL"
+  },
+  {
+   "patient_id": "SP010",
+   "claim_id": "c1",
+   "text": "Hemoglobin fell sharply from 13.4 to 7.9 g/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "13.4 -> 8.3 g/dL from 2026-05-05T06:00:00Z to 2026-05-05T22:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP010",
+   "claim_id": "c2",
+   "text": "was 8.3 g/dL at 22:00 yesterday",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 8.3 g/dL matches claim = 8.3 g/dL"
+  },
+  {
+   "patient_id": "SP010",
+   "claim_id": "c3",
+   "text": "WBC dropped from 8.4 to 3.3",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "8.4 -> 6 10^9/L from 2026-05-05T08:00:00Z to 2026-05-05T22:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP010",
+   "claim_id": "c4",
+   "text": "has partly recovered to 6.0 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-05T22:00:00Z: 6 10^9/L matches claim = 6 10^9/L"
+  },
+  {
+   "patient_id": "SP010",
+   "claim_id": "c5",
+   "text": "Glucose is still high at 195 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-06T00:00:00Z: 195 mg/dL matches claim = 195 mg/dL"
+  },
+  {
+   "patient_id": "SP010",
+   "claim_id": "c6",
+   "text": "Sodium is 140 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-05T14:00:00Z: 140 mmol/L matches claim = 140 mmol/L"
+  },
+  {
+   "patient_id": "SP010",
+   "claim_id": "c7",
+   "text": "potassium is 4.8 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-05T15:00:00Z: 4.8 mmol/L matches claim = 4.8 mmol/L"
+  },
+  {
+   "patient_id": "SP011",
+   "claim_id": "c1",
+   "text": "Glucose is rising, from 121 to 201 and now 251 mg/dL at 23:00",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "121 -> 251 mg/dL from 2026-05-04T07:00:00Z to 2026-05-04T23:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP011",
+   "claim_id": "c2",
+   "text": "now 251 mg/dL at 23:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 251 mg/dL matches claim = 251 mg/dL"
+  },
+  {
+   "patient_id": "SP011",
+   "claim_id": "c3",
+   "text": "Creatinine improved from 3.6 to 2.1 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "3.6 -> 2.2 mg/dL from 2026-05-04T08:00:00Z to 2026-05-05T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP011",
+   "claim_id": "c4",
+   "text": "has stayed at 2.2 mg/dL at midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 2.2 mg/dL matches claim = 2.2 mg/dL"
+  },
+  {
+   "patient_id": "SP011",
+   "claim_id": "c5",
+   "text": "Hemoglobin fell from 13.3 to 9.7 g/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "13.3 -> 11.5 g/dL from 2026-05-04T07:00:00Z to 2026-05-04T22:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP011",
+   "claim_id": "c6",
+   "text": "was 11.5 g/dL at 22:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 11.5 g/dL matches claim = 11.5 g/dL"
+  },
+  {
+   "patient_id": "SP011",
+   "claim_id": "c7",
+   "text": "Lactate cleared from 5.4 to 1.2 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "5.4 -> 1.2 mmol/L from 2026-05-04T07:00:00Z to 2026-05-04T14:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP011",
+   "claim_id": "c8",
+   "text": "Lactate cleared from 5.4 to 1.2 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-04T14:00:00Z: 1.2 mmol/L matches claim = 1.2 mmol/L"
+  },
+  {
+   "patient_id": "SP011",
+   "claim_id": "c9",
+   "text": "Potassium went up to 5.2 mmol/L on the 16:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 5.2 mmol/L matches claim = 5.2 mmol/L"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c1",
+   "text": "Potassium has risen from 3.5 to 5.1 mmol/L on the midnight sample",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "3.9 -> 5.1 mmol/L from 2026-06-26T06:00:00Z to 2026-06-27T00:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c2",
+   "text": "5.1 mmol/L on the midnight sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 5.1 mmol/L matches claim = 5.1 mmol/L"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c3",
+   "text": "Creatinine jumped from 1.3 to 3.5 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "1.3 -> 2.5 mg/dL from 2026-06-26T07:00:00Z to 2026-06-26T23:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c4",
+   "text": "was 2.5 mg/dL at 23:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 2.5 mg/dL matches claim = 2.5 mg/dL"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c5",
+   "text": "Lactate is still raised at 3.7 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-26T22:00:00Z: 3.7 mmol/L matches claim = 3.7 mmol/L"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c6",
+   "text": "WBC went up from 10.4 to 18.9 x10^9/L yesterday afternoon",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "10.4 -> 18.9 10^9/L from 2026-06-26T07:00:00Z to 2026-06-26T14:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c7",
+   "text": "WBC went up from 10.4 to 18.9 x10^9/L yesterday afternoon",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-26T14:00:00Z: 18.9 10^9/L matches claim = 18.9 10^9/L"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c8",
+   "text": "Hemoglobin is drifting down, from 13.5 to 11.8 g/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "13.5 -> 11.8 g/dL from 2026-06-26T07:00:00Z to 2026-06-26T23:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c9",
+   "text": "from 13.5 to 11.8 g/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-26T23:00:00Z: 11.8 g/dL matches claim = 11.8 g/dL"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c10",
+   "text": "Sodium is stable at 142 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-26T22:00:00Z: 142 mmol/L matches claim = 142 mmol/L"
+  },
+  {
+   "patient_id": "SP012",
+   "claim_id": "c11",
+   "text": "Sodium is stable at 142 mmol/L",
+   "status": "NOT_VERIFIABLE",
+   "rule": "trend.threshold",
+   "flags": [],
+   "reason": "'stable' is ambiguous without an explicit threshold (maximum allowed change)"
+  },
+  {
+   "patient_id": "SP013",
+   "claim_id": "c1",
+   "text": "Lactate is rising, going 1.4, then 1.9, then 3.2 mmol/L at 22:00",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "1.4 -> 3.2 mmol/L from 2026-05-20T06:00:00Z to 2026-05-20T22:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP013",
+   "claim_id": "c2",
+   "text": "then 3.2 mmol/L at 22:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 3.2 mmol/L matches claim = 3.2 mmol/L"
+  },
+  {
+   "patient_id": "SP013",
+   "claim_id": "c3",
+   "text": "Creatinine is worsening, from 1.9 to 2.4 and then 2.5 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "1.9 -> 2.5 mg/dL from 2026-05-20T07:00:00Z to 2026-05-20T23:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP013",
+   "claim_id": "c4",
+   "text": "then 2.5 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-20T23:00:00Z: 2.5 mg/dL matches claim = 2.5 mg/dL"
+  },
+  {
+   "patient_id": "SP013",
+   "claim_id": "c5",
+   "text": "is up again to 5.1 mmol/L at midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 5.1 mmol/L matches claim = 5.1 mmol/L"
+  },
+  {
+   "patient_id": "SP013",
+   "claim_id": "c6",
+   "text": "Glucose has come down from 207 to 87 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "207 -> 87 mg/dL from 2026-05-20T06:00:00Z to 2026-05-21T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP013",
+   "claim_id": "c7",
+   "text": "Glucose has come down from 207 to 87 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-21T00:00:00Z: 87 mg/dL matches claim = 87 mg/dL"
+  },
+  {
+   "patient_id": "SP013",
+   "claim_id": "c8",
+   "text": "Sodium was last 138 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-20T15:00:00Z: 138 mmol/L matches claim = 138 mmol/L"
+  },
+  {
+   "patient_id": "SP013",
+   "claim_id": "c9",
+   "text": "Sodium was last 138 mmol/L, down from 146",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "146 -> 138 mmol/L from 2026-05-20T06:00:00Z to 2026-05-20T15:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP014",
+   "claim_id": "c1",
+   "text": "Hemoglobin has dropped sharply from 14.6 to 13.9 and then 8.8 g/dL at midnight",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "14.6 -> 8.8 g/dL from 2026-06-22T06:00:00Z to 2026-06-23T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP014",
+   "claim_id": "c2",
+   "text": "then 8.8 g/dL at midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 8.8 g/dL matches claim = 8.8 g/dL"
+  },
+  {
+   "patient_id": "SP014",
+   "claim_id": "c3",
+   "text": "Lactate is still high at 5.1 mmol/L at 23:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 5.1 mmol/L matches claim = 5.1 mmol/L"
+  },
+  {
+   "patient_id": "SP014",
+   "claim_id": "c4",
+   "text": "Creatinine spiked from 1.0 to 3.0 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "1 -> 1.6 mg/dL from 2026-06-22T07:00:00Z to 2026-06-23T00:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP014",
+   "claim_id": "c5",
+   "text": "was 1.6 mg/dL at midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 1.6 mg/dL matches claim = 1.6 mg/dL"
+  },
+  {
+   "patient_id": "SP014",
+   "claim_id": "c6",
+   "text": "Glucose is raised at 177 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-23T00:00:00Z: 177 mg/dL matches claim = 177 mg/dL"
+  },
+  {
+   "patient_id": "SP014",
+   "claim_id": "c7",
+   "text": "Potassium is 4.6 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-22T22:00:00Z: 4.6 mmol/L matches claim = 4.6 mmol/L"
+  },
+  {
+   "patient_id": "SP014",
+   "claim_id": "c8",
+   "text": "sodium is back to 138 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-22T23:00:00Z: 138 mmol/L matches claim = 138 mmol/L"
+  },
+  {
+   "patient_id": "SP015",
+   "claim_id": "c1",
+   "text": "Creatinine is rising quickly, from 0.8 to 1.9 and then 3.3 mg/dL at 23:00",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "0.8 -> 3.3 mg/dL from 2026-05-10T08:00:00Z to 2026-05-10T23:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP015",
+   "claim_id": "c2",
+   "text": "then 3.3 mg/dL at 23:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 3.3 mg/dL matches claim = 3.3 mg/dL"
+  },
+  {
+   "patient_id": "SP015",
+   "claim_id": "c3",
+   "text": "now 259 mg/dL on this morning's 06:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 259 mg/dL matches claim = 259 mg/dL"
+  },
+  {
+   "patient_id": "SP015",
+   "claim_id": "c4",
+   "text": "was 13.8 g/dL at 22:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 13.8 g/dL matches claim = 13.8 g/dL"
+  },
+  {
+   "patient_id": "SP015",
+   "claim_id": "c5",
+   "text": "Sodium is mildly low at 134 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-10T23:00:00Z: 134 mmol/L matches claim = 134 mmol/L"
+  },
+  {
+   "patient_id": "SP015",
+   "claim_id": "c6",
+   "text": "WBC was 8.1 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-10T22:00:00Z: 8.1 10^9/L matches claim = 8.1 10^9/L"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c1",
+   "text": "Lactate rose from 1.2 to 3.0 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "1.2 -> 2.5 mmol/L from 2026-05-25T06:00:00Z to 2026-05-26T00:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c2",
+   "text": "is 2.5 mmol/L at midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 2.5 mmol/L matches claim = 2.5 mmol/L"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c3",
+   "text": "is now 154 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-26T00:00:00Z: 154 mg/dL matches claim = 154 mg/dL"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c4",
+   "text": "WBC is creeping up, from 7.3 to 11.1 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "7.3 -> 11.1 10^9/L from 2026-05-25T08:00:00Z to 2026-05-25T22:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c5",
+   "text": "from 7.3 to 11.1 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-25T22:00:00Z: 11.1 10^9/L matches claim = 11.1 10^9/L"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c6",
+   "text": "Creatinine improved from 2.8 to 1.9 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "2.8 -> 1.9 mg/dL from 2026-05-25T06:00:00Z to 2026-05-25T16:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c7",
+   "text": "Creatinine improved from 2.8 to 1.9 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-25T16:00:00Z: 1.9 mg/dL matches claim = 1.9 mg/dL"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c8",
+   "text": "Potassium rose from 4.2 to 5.3 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "4.2 -> 5.3 mmol/L from 2026-05-25T08:00:00Z to 2026-05-25T15:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c9",
+   "text": "Potassium rose from 4.2 to 5.3 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-25T15:00:00Z: 5.3 mmol/L matches claim = 5.3 mmol/L"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c10",
+   "text": "hemoglobin went from 7.6 to 12.7 g/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "7.6 -> 12.7 g/dL from 2026-05-25T08:00:00Z to 2026-05-25T15:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP016",
+   "claim_id": "c11",
+   "text": "hemoglobin went from 7.6 to 12.7 g/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-25T15:00:00Z: 12.7 g/dL matches claim = 12.7 g/dL"
+  },
+  {
+   "patient_id": "SP017",
+   "claim_id": "c1",
+   "text": "Hemoglobin has fallen from 15.5 to 12.0, then 13.7, and is now 9.5 g/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "15.5 -> 9.5 g/dL from 2026-06-27T06:00:00Z to 2026-06-28T06:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP017",
+   "claim_id": "c2",
+   "text": "is now 9.5 g/dL on this morning's 06:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 9.5 g/dL matches claim = 9.5 g/dL"
+  },
+  {
+   "patient_id": "SP017",
+   "claim_id": "c3",
+   "text": "Creatinine is high at 3.6 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-27T15:00:00Z: 3.6 mg/dL matches claim = 3.6 mg/dL"
+  },
+  {
+   "patient_id": "SP017",
+   "claim_id": "c4",
+   "text": "Creatinine is high at 3.6 mg/dL, up from 3.5",
+   "status": "INSUFFICIENT_EVIDENCE",
+   "rule": "trend.ambiguous",
+   "flags": [],
+   "reason": "the change between first and last value (0.1 mg/dL) is within the reported precision; increase/decrease is not determined"
+  },
+  {
+   "patient_id": "SP017",
+   "claim_id": "c5",
+   "text": "Sodium jumped from 130 to 146 mmol/L at midnight",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "130 -> 146 mmol/L from 2026-06-27T07:00:00Z to 2026-06-28T00:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP017",
+   "claim_id": "c6",
+   "text": "146 mmol/L at midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 146 mmol/L matches claim = 146 mmol/L"
+  },
+  {
+   "patient_id": "SP017",
+   "claim_id": "c7",
+   "text": "has come down to 6.0 x10^9/L this morning",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-28T06:00:00Z: 6 10^9/L matches claim = 6 10^9/L"
+  },
+  {
+   "patient_id": "SP017",
+   "claim_id": "c8",
+   "text": "Lactate was normal at 1.6 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-27T16:00:00Z: 1.6 mmol/L matches claim = 1.6 mmol/L"
+  },
+  {
+   "patient_id": "SP018",
+   "claim_id": "c1",
+   "text": "Potassium is 5.9 mmol/L on this morning's 06:00 sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 5.9 mmol/L matches claim = 5.9 mmol/L"
+  },
+  {
+   "patient_id": "SP018",
+   "claim_id": "c2",
+   "text": "Sodium has dropped to 130 mmol/L on that same sample, from 138",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "139 -> 130 mmol/L from 2026-05-10T07:00:00Z to 2026-05-11T06:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP018",
+   "claim_id": "c3",
+   "text": "Sodium has dropped to 130 mmol/L on that same sample",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 130 mmol/L matches claim = 130 mmol/L"
+  },
+  {
+   "patient_id": "SP018",
+   "claim_id": "c4",
+   "text": "Lactate is high at 5.3 mmol/L and has not been repeated since 14:00 yesterday",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 5.3 mmol/L matches claim = 5.3 mmol/L"
+  },
+  {
+   "patient_id": "SP018",
+   "claim_id": "c5",
+   "text": "WBC is rising, from 5.4 to 13.0 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "5.4 -> 13 10^9/L from 2026-05-10T08:00:00Z to 2026-05-10T22:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP018",
+   "claim_id": "c6",
+   "text": "from 5.4 to 13.0 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-10T22:00:00Z: 13 10^9/L matches claim = 13 10^9/L"
+  },
+  {
+   "patient_id": "SP018",
+   "claim_id": "c7",
+   "text": "Glucose is high but trending down, from 266 to 196 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "266 -> 196 mg/dL from 2026-05-10T06:00:00Z to 2026-05-10T22:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP018",
+   "claim_id": "c8",
+   "text": "from 266 to 196 mg/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-10T22:00:00Z: 196 mg/dL matches claim = 196 mg/dL"
+  },
+  {
+   "patient_id": "SP018",
+   "claim_id": "c9",
+   "text": "Hemoglobin is 10.5 g/dL",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-11T00:00:00Z: 10.5 g/dL matches claim = 10.5 g/dL"
+  },
+  {
+   "patient_id": "SP019",
+   "claim_id": "c1",
+   "text": "WBC went from 19.7 down to 7.5",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "19.7 -> 16.8 10^9/L from 2026-05-30T07:00:00Z to 2026-05-30T22:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP019",
+   "claim_id": "c2",
+   "text": "back up to 16.8 x10^9/L at 22:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 16.8 10^9/L matches claim = 16.8 10^9/L"
+  },
+  {
+   "patient_id": "SP019",
+   "claim_id": "c3",
+   "text": "Creatinine rose from 2.0 to 2.8 mg/dL",
+   "status": "CONTRADICTED",
+   "rule": "trend.direction",
+   "flags": [
+    "NON_MONOTONIC"
+   ],
+   "reason": "2 -> 0.7 mg/dL from 2026-05-30T06:00:00Z to 2026-05-30T22:00:00Z is 'decreasing', not 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP019",
+   "claim_id": "c4",
+   "text": "was 0.7 mg/dL at 22:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 0.7 mg/dL matches claim = 0.7 mg/dL"
+  },
+  {
+   "patient_id": "SP019",
+   "claim_id": "c5",
+   "text": "has normalized to 3.9 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-05-30T23:00:00Z: 3.9 mmol/L matches claim = 3.9 mmol/L"
+  },
+  {
+   "patient_id": "SP019",
+   "claim_id": "c6",
+   "text": "Sodium dropped from 147 to 134 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "147 -> 134 mmol/L from 2026-05-30T07:00:00Z to 2026-05-31T00:00:00Z is 'decreasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP019",
+   "claim_id": "c7",
+   "text": "Sodium dropped from 147 to 134 mmol/L and is unchanged at midnight",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 134 mmol/L matches claim = 134 mmol/L"
+  },
+  {
+   "patient_id": "SP020",
+   "claim_id": "c1",
+   "text": "improved to 1.0 mg/dL at 22:00",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 1 mg/dL matches claim = 1 mg/dL"
+  },
+  {
+   "patient_id": "SP020",
+   "claim_id": "c2",
+   "text": "WBC rose from 17.3 to 19.9 x10^9/L",
+   "status": "SUPPORTED",
+   "rule": "trend.direction",
+   "flags": [],
+   "reason": "17.3 -> 19.9 10^9/L from 2026-06-14T06:00:00Z to 2026-06-14T15:00:00Z is 'increasing' (reported precision)"
+  },
+  {
+   "patient_id": "SP020",
+   "claim_id": "c3",
+   "text": "WBC rose from 17.3 to 19.9 x10^9/L and has not been repeated since 15:00 yesterday",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "record(s) at the claimed time: 19.9 10^9/L matches claim = 19.9 10^9/L"
+  },
+  {
+   "patient_id": "SP020",
+   "claim_id": "c4",
+   "text": "is back to 139 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-14T22:00:00Z: 139 mmol/L matches claim = 139 mmol/L"
+  },
+  {
+   "patient_id": "SP020",
+   "claim_id": "c5",
+   "text": "Lactate is normal at 0.8 mmol/L",
+   "status": "SUPPORTED",
+   "rule": "numeric.compare",
+   "flags": [],
+   "reason": "latest record(s) at 2026-06-14T14:00:00Z: 0.8 mmol/L matches claim = 0.8 mmol/L"
+  }
+ ]
+}

@@ -50,6 +50,14 @@ CASES = [
     ("Result reported after the answer time", "lactate 2.4 (drawn 11:30, reported 12:20)",
      c("lactate", 2.4, "mmol/L"),
      [r("a", "lactate", 2.4, "mmol/L", "11:30", avail="2026-01-01T12:20:00Z")], "CONTRADICTED", {}),
+    ("Availability time missing (default policy)", "K 5.8 (measured 09:00, availability unknown, as_of 10:00)",
+     c("potassium", 5.8, "mmol/L"),
+     [r("a", "potassium", 4.0, "mmol/L", "08:00", avail="2026-01-01T08:30:00Z"),
+      r("b", "potassium", 5.8, "mmol/L", "09:00")], "SUPPORTED", {"as_of": "2026-01-01T10:00:00Z"}),
+    ("Availability time missing (strict policy)", "same, availability_policy='strict'", c("potassium", 5.8, "mmol/L"),
+     [r("a", "potassium", 4.0, "mmol/L", "08:00", avail="2026-01-01T08:30:00Z"),
+      r("b", "potassium", 5.8, "mmol/L", "09:00")], "INSUFFICIENT_EVIDENCE",
+     {"as_of": "2026-01-01T10:00:00Z", "_auditor": {"availability_policy": "strict"}}),
     ("Result reported exactly at the answer time", "lactate 2.4 (reported 12:00)", c("lactate", 2.4, "mmol/L"),
      [r("a", "lactate", 2.4, "mmol/L", "11:30", avail=AS_OF)], "SUPPORTED", {}),
     ("Right value, wrong time", "K 5.8 at 05:00 (measured 08:00)",
@@ -65,8 +73,12 @@ CASES = [
     ("Newest result has a unit typo", "K 4.0 (newer K 6.5 'mEq')", c("potassium", 4.0, "mmol/L"),
      [r("a", "potassium", 4.0, "mmol/L", "06:00"), r("b", "potassium", 6.5, "mEq", "10:00")],
      "INSUFFICIENT_EVIDENCE", {}),
-    ("Claim unit impossible for the test", "K 5.8 mg/dL", c("potassium", 5.8, "mg/dL"),
+    ("Claim unit not supported by the potassium concept definition", "K 5.8 U/L", c("potassium", 5.8, "U/L"),
      [r("a", "potassium", 5.8, "mmol/L", "08:00")], "NOT_VERIFIABLE", {}),
+    ("Potassium in mass units (39.098 g/mol)", "K 22.7 mg/dL (record 5.8 mmol/L)", c("potassium", 22.7, "mg/dL"),
+     [r("a", "potassium", 5.8, "mmol/L", "08:00")], "SUPPORTED", {}),
+    ("Unit slip: mmol/L value written as mg/dL", "K 5.8 mg/dL (record 5.8 mmol/L)", c("potassium", 5.8, "mg/dL"),
+     [r("a", "potassium", 5.8, "mmol/L", "08:00")], "CONTRADICTED", {}),
     ("Claim without unit", "K 5.8", c("potassium", 5.8, None),
      [r("a", "potassium", 5.8, "mmol/L", "08:00")], "NOT_VERIFIABLE", {}),
     ("Rising creatinine", "creatinine increasing", c("creatinine", kind="trend", direction="increasing"),
@@ -98,8 +110,13 @@ CASES = [
 def main() -> int:
     rows, bad = [], 0
     for i, (scenario, desc, claim, ev, expected, kw) in enumerate(CASES, 1):
-        rep = Auditor().verify([claim], ev, patient_id="P1", as_of=AS_OF, **kw)
+        kw = dict(kw)
+        aud_kw = kw.pop("_auditor", {})
+        kw.setdefault("as_of", AS_OF)
+        rep = Auditor(**aud_kw).verify([claim], ev, patient_id="P1", **kw)
         res = rep[0]
+        if "AVAILABILITY_ASSUMED" in res.flags:
+            scenario += " (flag: AVAILABILITY_ASSUMED)"
         ok = res.status.value == expected
         bad += not ok
         rows.append(f"| {i} | {scenario} | {desc} | `{expected}` | `{res.status.value}` | {'OK' if ok else '**MISMATCH**'} "

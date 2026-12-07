@@ -1,0 +1,24 @@
+# Runnable without any API key: the `echo` provider returns the prompt as the "model output",
+# so each test's `answer` plays the role of an AI-generated answer. Replace `echo` with your model.
+description: MedTrace check of AI answers against synthetic patient records
+prompts:
+  - "{{answer}}"
+providers:
+  - echo
+defaultTest:
+  vars:
+    records: file://records.json
+    patient_id: P001
+    as_of: "2026-01-01T12:00:00Z"
+  assert:
+    - type: python
+      value: file://medtrace_assert.py
+tests:
+  - description: correct answer
+    vars: {answer: "Potassium is 5.8 mmol/L. Creatinine increased."}
+  - description: numeric hallucination
+    vars: {answer: "Potassium is 8.5 mmol/L."}
+  - description: outdated value
+    vars: {answer: "Creatinine is 1.1 mg/dL."}
+  - description: structured claims from an extractor
+    vars: {answer: '{"claims": [{"concept": "creatinine", "value": "141", "unit": "umol/L"}]}'}
