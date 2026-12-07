@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history for the secret scan
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -40,6 +42,8 @@ jobs:
       - run: python -m twine check --strict dist/*
       - run: python scripts/verify_install.py dist/*.whl
       - run: python scripts/verify_install.py dist/*.tar.gz
+      - name: Artifacts match the tagged commit, checksums, secret scan
+        run: python scripts/release_check.py dist
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -69,6 +73,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Files served by TestPyPI are byte-identical to the verified build
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          for i in 1 2 3 4 5; do
+            python -m pip download "medtrace==$V" --no-deps --no-binary :none: -d served-whl \
+              --index-url https://test.pypi.org/simple/ && \
+            python -m pip download "medtrace==$V" --no-deps --no-binary :all: -d served-sdist \
+              --index-url https://test.pypi.org/simple/ && break
+            sleep 60
+          done
+          (cd dist && sha256sum *.whl *.tar.gz | sort) > expected.txt
+          (cd served-whl && sha256sum *.whl; cd ../served-sdist && sha256sum *.tar.gz) | sort > served.txt
+          diff expected.txt served.txt && echo "checksums match"
       - name: Install from TestPyPI and smoke-test
         run: |
           for i in 1 2 3 4 5; do
@@ -112,6 +133,28 @@ jobs:
             --pattern "*.whl" --pattern "*.tar.gz"
           ls -l dist
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  pypi-checksums:
+    needs: pypi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Files on PyPI are byte-identical to the release assets verified on TestPyPI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir assets --pattern "*.whl" --pattern "*.tar.gz"
+          for i in 1 2 3 4 5; do
+            python -m pip download "medtrace==$V" --no-deps --no-binary :none: -d served-whl && \
+            python -m pip download "medtrace==$V" --no-deps --no-binary :all: -d served-sdist && break
+            sleep 60
+          done
+          (cd assets && sha256sum *.whl *.tar.gz | sort) > expected.txt
+          (cd served-whl && sha256sum *.whl; cd ../served-sdist && sha256sum *.tar.gz) | sort > served.txt
+          diff expected.txt served.txt && echo "PyPI checksums match" && cat served.txt
 
   pypi-verify:
     needs: pypi

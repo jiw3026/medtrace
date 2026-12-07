@@ -21,6 +21,7 @@ python -m medtrace ...           # equivalent
 | `--precision {reported,exact}` | numeric matching mode (default `reported`) |
 | `--observed-at-tolerance MIN` | tolerance for `observed_at` claims (default 0) |
 | `--future-match {contradict,insufficient}` | status when a claim matches only not-yet-available records |
+| `--availability-policy {assume,strict}` | records without `available_at`: assume available at `measured_at` (flagged) or never use |
 | `--map SOURCE=FIELD` | rename an evidence column (repeatable) |
 | `--preset mimic-iv-labevents` | built-in column mapping |
 | `--json PATH`, `--html PATH`, `--csv PATH` | write reports |

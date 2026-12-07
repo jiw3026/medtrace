@@ -82,6 +82,7 @@ class _Ctx:
     shadows: List[Tuple[NormalizedRecord, Optional[datetime]]] = field(default_factory=list)
     code: Optional[str] = None
     win_end_raw: Optional[datetime] = None
+    as_of: Optional[datetime] = None
     selector: Optional[str] = None
     decided_time: Optional[datetime] = None
     trend_span: Optional[Tuple[datetime, datetime]] = None
@@ -194,6 +195,13 @@ class Auditor:
             at ``as_of``.
         allow_undated: allow records without ``measured_at`` for selectors
             ``any``/``all`` without a window. Default ``False``.
+        availability_policy: what to do with records that have no
+            ``available_at`` when ``as_of`` is set. ``"assume"`` (default) treats
+            them as available at ``measured_at`` but flags every result that
+            relies on such an assumption (``AVAILABILITY_ASSUMED``);
+            ``"strict"`` never assumes: such records are not used, and if they
+            fall inside the deciding scope the result is
+            ``INSUFFICIENT_EVIDENCE``.
         max_listed_ids: max record ids listed per exclusion reason.
         include_metadata: copy extra input columns (record metadata) into report
             provenance. Default ``False`` so that unrelated identifiers (names,
@@ -208,6 +216,7 @@ class Auditor:
         observed_at_tolerance_minutes: float = 0.0,
         future_match_policy: str = "contradict",
         allow_undated: bool = False,
+        availability_policy: str = "assume",
         max_listed_ids: int = 20,
         include_metadata: bool = False,
     ) -> None:
@@ -215,6 +224,9 @@ class Auditor:
             raise ValueError("precision must be 'reported' or 'exact'")
         if future_match_policy not in ("contradict", "insufficient"):
             raise ValueError("future_match_policy must be 'contradict' or 'insufficient'")
+        if availability_policy not in ("assume", "strict"):
+            raise ValueError("availability_policy must be 'assume' or 'strict'")
+        self.availability_policy = availability_policy
         tol = float(observed_at_tolerance_minutes)
         if not math.isfinite(tol) or tol < 0:
             raise ValueError("observed_at_tolerance_minutes must be a finite non-negative number")
@@ -256,6 +268,7 @@ class Auditor:
             "observed_at_tolerance_minutes": self.observed_at_tolerance.total_seconds() / 60.0,
             "future_match_policy": self.future_match_policy,
             "allow_undated": self.allow_undated,
+            "availability_policy": self.availability_policy,
         }
 
     def verify(
@@ -293,6 +306,14 @@ class Auditor:
             warnings.append("no claims supplied")
         if len(idx) == 0:
             warnings.append("no evidence records supplied")
+        if as_of_dt is not None and len(idx):
+            scoped = [r for r in idx.records if r.measured is not None and (pid is None or r.patient == pid)]
+            missing = sum(1 for r in scoped if not r.available_provided)
+            if 0 < missing < len(scoped):
+                warnings.append(f"{missing} of {len(scoped)} dated record(s) have no available_at; "
+                                + ("they are assumed available at measured_at (results relying on them are "
+                                   "flagged AVAILABILITY_ASSUMED)" if self.availability_policy == "assume"
+                                   else "they are not used (availability_policy='strict')"))
         if as_of_dt is not None and len(idx) and not any(
                 _present(r.raw.available_at) and (pid is None or r.patient == pid) for r in idx.records):
             warnings.append("no record has available_at: results are assumed available at measured_at, so "
@@ -349,6 +370,7 @@ class Auditor:
             ctx.check("claim.schema", "fail", str(exc))
             return self._result(ctx, Status.NOT_VERIFIABLE, "claim.schema", str(exc))
         ctx = _Ctx(claim)
+        ctx.as_of = as_of
         try:
             errs = claim_schema_errors(claim)
             if errs:
@@ -517,8 +539,8 @@ class Auditor:
         if concept.dimensions and ud.dimension not in concept.dimensions:
             ctx.flag("UNIT_INCOMPATIBLE")
             raise _Abort(Status.NOT_VERIFIABLE, "unit.incompatible",
-                         f"unit '{ud.symbol}' ({ud.dimension}) is not valid for concept '{concept.id}' "
-                         f"(allowed: {', '.join(concept.dimensions)})")
+                         f"unit '{ud.symbol}' ({ud.dimension}) is not supported for concept '{concept.id}' in the "
+                         f"current concept definition (supported dimensions: {', '.join(concept.dimensions)})")
         ctx.check("unit.claim", "pass", f"claim unit '{ud.symbol}' ({ud.dimension})")
         return ud
 
@@ -647,8 +669,10 @@ class Auditor:
                     ctx.exclude("measured_after_as_of", r)
                     diag["future"].append(cand)
                     continue
-                if r.available is None:
+                if r.available is None or (self.availability_policy == "strict" and not r.available_provided):
                     ctx.exclude("availability_unknown", r)
+                    if in_window(r.measured):
+                        ctx.shadows.append((r, r.measured))  # might have been available: cannot be ignored
                     continue
                 if r.available > as_of:
                     ctx.exclude("not_yet_available_at_as_of", r)
@@ -761,6 +785,12 @@ class Auditor:
             if all(c.rec is not u for u in ctx.used):
                 ctx.used.append(c.rec)
                 ctx.used_values[c.rec.record_id] = (c.value, unit.symbol)
+                if ctx.as_of is not None and c.rec.measured is not None and not c.rec.available_provided \
+                        and "AVAILABILITY_ASSUMED" not in ctx.flags:
+                    ctx.flag("AVAILABILITY_ASSUMED")
+                    ctx.check("temporal.availability_assumed", "warn",
+                              f"record '{c.rec.record_id}' has no available_at; it was assumed available at its "
+                              "measured_at. Use availability_policy='strict' to refuse this assumption")
 
     # --------------------------------------------------------------- value
     def _verify_value(self, ctx: _Ctx, claim: Claim, concept: Concept, idx: EvidenceIndex, patient: str,

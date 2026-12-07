@@ -56,6 +56,8 @@ def _build_parser() -> argparse.ArgumentParser:
     v.add_argument("--precision", choices=["reported", "exact"], default="reported")
     v.add_argument("--observed-at-tolerance", type=float, default=0.0, metavar="MINUTES")
     v.add_argument("--future-match", choices=["contradict", "insufficient"], default="contradict")
+    v.add_argument("--availability-policy", choices=["assume", "strict"], default="assume",
+                   help="records without available_at: assume available at measured_at (flagged) or never use")
     v.add_argument("--map", action="append", metavar="SOURCE=FIELD",
                    help="rename an evidence column (repeatable), e.g. --map subject_id=patient_id")
     v.add_argument("--preset", choices=sorted(_PRESETS), help="evidence column preset")
@@ -172,6 +174,7 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     auditor = Auditor(assume_timezone=args.assume_timezone, precision=args.precision,
                       observed_at_tolerance_minutes=args.observed_at_tolerance,
                       future_match_policy=args.future_match,
+                      availability_policy=getattr(args, "availability_policy", "assume"),
                       include_metadata=bool(getattr(args, "include_metadata", False)))
     report = auditor.verify(claims, evidence, patient_id=args.patient_id,
                             encounter_id=args.encounter_id, as_of=args.as_of)

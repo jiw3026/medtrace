@@ -1,30 +1,64 @@
 # MedTrace
 
-**Offline verification and debugging toolkit for AI-generated clinical statements.**
+**Check what an AI says about a patient against the patient's records.**
 
-MedTrace checks whether what an AI system (LLM, VLM, RAG pipeline, agent or any analysis code) *says* about a
-patient is consistent with the patient's *structured clinical records*, and tells you exactly **why**:
-which records were used, which were excluded and for what reason, and which rule decided the outcome.
+![python](https://img.shields.io/badge/python-3.10--3.14-blue) ![license](https://img.shields.io/badge/license-Apache--2.0-green) ![deps](https://img.shields.io/badge/dependencies-0-brightgreen) ![offline](https://img.shields.io/badge/runs-offline-lightgrey)
+
+An AI summary says **"Potassium is 8.5 mmol/L."** The chart says 5.8 mmol/L, measured at 08:00.
+MedTrace returns `CONTRADICTED`, names the record it compared, and tells you why:
 
 ```text
-[SUPPORTED]    c2: latest record(s) at 2026-01-01T07:00:00Z: 5.49524 mmol/L matches claim = 5.5 mmol/L
-[CONTRADICTED] c3: latest record(s) at 2026-01-01T06:00:00Z: 1.6 mg/dL does not match claim = 1.1 mg/dL
-               (the claim matches an older record instead)          flags: OUTDATED_VALUE_MATCH
-[CONTRADICTED] c6: the claim matches only record(s) that were not available at as_of (look-ahead)
-                                                                     flags: FUTURE_LEAKAGE_SUSPECTED
-[INSUFFICIENT_EVIDENCE] c9: no usable evidence for this patient and concept; the claim is not judged false
+[CONTRADICTED] c1: latest record(s) at 2026-01-01T08:00:00Z: 5.8 mmol/L does not match claim = 8.5 mmol/L
+[CONTRADICTED] c2: the claim matches only record(s) that were not available at as_of 2026-01-01T12:00:00Z
+               (look-ahead / future information)   flags: FUTURE_LEAKAGE_SUSPECTED
+[INSUFFICIENT_EVIDENCE] c3: no usable evidence for this patient and concept (no records for this concept);
+               the claim is not judged false
 ```
 
-* **No GPU, no API key, no account, no network.** Pure Python, zero runtime dependencies.
-* **Model-agnostic.** Works on structured claims, so it can sit behind any model or pipeline.
+```bash
+pip install medtrace
+```
+
+```python
+from medtrace import Auditor, load_example
+
+report = Auditor().verify(**load_example())   # synthetic patient; use your own records the same way
+report.to_html("audit.html")
+```
+
+It catches the errors that matter when LLMs, RAG pipelines or agents read clinical data: wrong numbers, wrong or
+unconverted units, values from another patient or admission, results that were not yet reported when the answer
+was written (look-ahead), outdated values, wrong trend directions, and conflicting records. No GPU, no API key, no
+network, no dependencies.
+
+**Get started:** [Playground](https://github.com/jiw3026/medtrace/blob/main/playground/README.md) (in the browser, synthetic data) ·
+[Colab: quickstart](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/01_quickstart.ipynb) ·
+[Colab: MIMIC-IV demo](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/02_mimic_demo.ipynb) ·
+[Colab: audit LLM answers](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/03_audit_llm_outputs.ipynb) ·
+[Use inside Promptfoo / DeepEval](https://github.com/jiw3026/medtrace/blob/main/integrations/README.md) ·
+[Turn free text into claims](https://github.com/jiw3026/medtrace/blob/main/recipes/claim_extraction/prompt.md) ·
+[How well it works](https://github.com/jiw3026/medtrace/blob/main/#how-well-does-it-work)
+
+* **Model-agnostic.** Works on structured claims, so it sits behind any model, pipeline or evaluation framework.
 * **Conservative by design.** Missing evidence is never treated as a contradiction; text it cannot parse is
-  reported as `NOT_VERIFIABLE`, never as verified.
-* **Traceable.** Every result lists the rules applied, the deciding records (with source and timestamps) and
-  the records excluded, grouped by reason.
+  `NOT_VERIFIABLE`, never "verified"; a relevant record it cannot read blocks a verdict instead of being skipped.
+* **Traceable.** Every result lists the rules applied, the deciding records (source, measured and reported
+  times) and the excluded records with reasons.
 
 > **Scope.** MedTrace verifies *consistency between AI output and the records you supply*. It does **not**
 > judge clinical correctness, appropriateness of care, or patient safety, and it is not a medical device.
 > A `SUPPORTED` result only means "the supplied records agree with this claim under the listed rules".
+
+## How well does it work?
+
+| evidence | what it shows | result |
+|---|---|---|
+| Test suite (Python 3.10–3.14) | the code follows [its rules](https://github.com/jiw3026/medtrace/blob/main/docs/rules.md), incl. malformed input | all pass ([release notes](https://github.com/jiw3026/medtrace/blob/main/docs/release-notes-0.1.0.md)) |
+| [Mutation check](https://github.com/jiw3026/medtrace/blob/main/scripts/mutation_check.py) | 30 deliberately injected safety bugs (as_of filter removed, wrong molar mass, other patients' data used, …) are caught | 30/30 caught |
+| [MedTrace-Bench](https://github.com/jiw3026/medtrace/blob/main/benchmark/DATASET_CARD.md) (1,000 synthetic cases, labels built without MedTrace) | accuracy, false support rate | 100 % / 0 % — consistency with the documented rules, not proof the rules fit your use |
+| [Unit constants](https://github.com/jiw3026/medtrace/blob/main/docs/units-reference.md) | molar masses / SI factors vs IUPAC atomic weights and published factors | all agree |
+| [LLM audit example](https://github.com/jiw3026/medtrace/blob/main/examples/llm_audit/README.md) (20 synthetic patients, 168 extracted claims) | real LLM answers + LLM extraction | 0 false support on 102 re-checked value claims; 3 false alarms from trend claims without a window (documented) |
+| [MIMIC-IV demo validation](https://github.com/jiw3026/medtrace/blob/main/validation/validate_mimic_demo.py) | real EHR structure (100 patients) | script ready; real-data results will be published here |
 
 ---
 
@@ -193,7 +227,11 @@ with your own pipeline and verify those.
 * HbA1c NGSP % ↔ IFCC mmol/mol and other non-linear conversions; mass ↔ molar for concepts without a molar
   mass; unit strings outside the built-in table (`M`, `mM`, `mm` are rejected as ambiguous).
 * eICU-style relative time offsets (convert them to absolute timestamps first). No dataset-specific adapters.
-* Trend analysis uses endpoints (or strict monotonicity), not statistical trend tests.
+* Trend analysis uses endpoints (or strict monotonicity), not statistical trend tests. A trend claim without a
+  window is compared over all available records: a sentence about part of the course ("dropped from 12.4 to
+  9.4" after an earlier rise) can come back CONTRADICTED although it is true. Give such claims a window.
+* Records without `available_at` are assumed available at `measured_at` (flagged `AVAILABILITY_ASSUMED`); use
+  `availability_policy="strict"` to refuse the assumption.
 * Identifiers are compared as strings (case-sensitive) after trimming; `12345.0` is normalised to `12345`.
 * Precision is inferred from how a number is written: pass values as strings (`"5.80"`) when trailing zeros
   matter, because JSON/float parsing drops them. Precision is never coarser than ±0.5 (`"1e2"` means 100 ± 0.5).
@@ -220,7 +258,7 @@ See [docs/limitations.md](https://github.com/jiw3026/medtrace/blob/main/docs/lim
 ## Documentation
 
 [Python API](https://github.com/jiw3026/medtrace/blob/main/docs/api.md) · [CLI](https://github.com/jiw3026/medtrace/blob/main/docs/cli.md) · [Schema](https://github.com/jiw3026/medtrace/blob/main/docs/schema.md) · [Rules & statuses](https://github.com/jiw3026/medtrace/blob/main/docs/rules.md) ·
-[Mapping your data](https://github.com/jiw3026/medtrace/blob/main/docs/mapping.md) · [Verify it yourself](https://github.com/jiw3026/medtrace/blob/main/docs/verification.md) · [Validation cases](https://github.com/jiw3026/medtrace/blob/main/docs/validation-cases.md) · [Limitations](https://github.com/jiw3026/medtrace/blob/main/docs/limitations.md) · [Release notes](https://github.com/jiw3026/medtrace/blob/main/docs/release-notes-0.1.0.md) · [Changelog](https://github.com/jiw3026/medtrace/blob/main/CHANGELOG.md) ·
+[Mapping your data](https://github.com/jiw3026/medtrace/blob/main/docs/mapping.md) · [Release checklist](https://github.com/jiw3026/medtrace/blob/main/docs/release-checklist.md) · [Usability test](https://github.com/jiw3026/medtrace/blob/main/docs/usability-test-protocol.md) · [Verify it yourself](https://github.com/jiw3026/medtrace/blob/main/docs/verification.md) · [Validation cases](https://github.com/jiw3026/medtrace/blob/main/docs/validation-cases.md) · [Limitations](https://github.com/jiw3026/medtrace/blob/main/docs/limitations.md) · [Release notes](https://github.com/jiw3026/medtrace/blob/main/docs/release-notes-0.1.0.md) · [Changelog](https://github.com/jiw3026/medtrace/blob/main/CHANGELOG.md) ·
 [Contributing](https://github.com/jiw3026/medtrace/blob/main/CONTRIBUTING.md) · [Security](https://github.com/jiw3026/medtrace/blob/main/SECURITY.md)
 
 ## License

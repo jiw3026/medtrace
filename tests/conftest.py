@@ -43,6 +43,12 @@ S = Status
 
 
 def pytest_configure(config):
+    import os
+
+    import medtrace
+    expect = os.environ.get("MEDTRACE_EXPECT_SRC")
+    if expect and not os.path.realpath(medtrace.__file__).startswith(os.path.realpath(expect)):
+        raise pytest.UsageError(f"medtrace imported from {medtrace.__file__}, expected {expect}")
     config.addinivalue_line("markers", "perf: performance tests")
     config.addinivalue_line("markers", "install: installation tests (slow)")
 

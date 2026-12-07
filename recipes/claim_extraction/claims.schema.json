@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MedTrace claims extracted from an AI answer",
+  "type": "object",
+  "required": ["claims"],
+  "additionalProperties": false,
+  "properties": {
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "kind", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "claim_id": {"type": "string"},
+          "kind": {"enum": ["value", "trend", "text"]},
+          "concept": {"type": "string", "description": "test name, e.g. potassium, creatinine, hemoglobin"},
+          "value": {"type": "string", "description": "number exactly as written in the answer, e.g. \"5.80\""},
+          "unit": {"type": "string", "description": "unit exactly as written, e.g. mmol/L, mg/dL"},
+          "comparator": {"enum": ["=", ">", ">=", "<", "<="]},
+          "observed_at": {"type": "string", "description": "ISO 8601 with offset, only if the answer names a time"},
+          "window_start": {"type": "string"},
+          "window_end": {"type": "string"},
+          "direction": {"enum": ["increasing", "decreasing", "stable"]},
+          "threshold": {"type": "string"},
+          "text": {"type": "string", "description": "the exact sentence fragment the claim came from"}
+        }
+      }
+    },
+    "unextracted": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "sentences with clinical content that could not be expressed as a claim"
+    }
+  }
+}

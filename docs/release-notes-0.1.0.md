@@ -76,6 +76,24 @@ Each has a regression test in `tests/test_regression.py` (or the noted module).
 9. Test-infrastructure fixes: the install verifier mis-parsed `pip freeze` output for local files; a privacy
    test checked global `sys.modules` and failed on Python 3.10 because pytest itself imports `urllib`.
 
+## Owner review 3 and adoption work (2026-12-07)
+
+* Partial `available_at` is now flagged per result (`AVAILABILITY_ASSUMED`) and `availability_policy="strict"`
+  refuses the assumption.
+* The mutation harness classifies KILLED / SURVIVED / INVALID / SKIPPED with a mandatory baseline: 30/30 KILLED.
+* Unit constants agree with an independent recomputation from IUPAC atomic weights and published SI factors.
+* **MedTrace-Bench v0.1** (1,000 synthetic cases, labels built without MedTrace): accuracy 1.000, false support
+  rate 0.000 — this shows consistency with the documented rules, not that the rules fit every use. Building it,
+  disagreement between MedTrace and the generator exposed one *generator* bug (fixed, invariant added).
+* **MIMIC-IV layout validation:** on a synthetic file with the MIMIC-IV labevents layout the pipeline found real
+  gaps (label spellings with commas, `INR(PT)`, unit `units`, `#/uL`), now fixed; after the fix 900/900 injected
+  cases matched the independent reference. **The run on the real MIMIC-IV demo is still pending** (PhysioNet was
+  not reachable from the build environment): `python validation/validate_mimic_demo.py --data-dir <demo>`.
+* **LLM audit example:** 20 synthetic patients, answers and claim extraction produced by an LLM in separate
+  sessions; 168 claims, 0 false support among 102 independently re-checked value claims; 3 false alarms caused by
+  trend claims without a window (documented, recipe updated).
+* Notebooks 01–03 execute top to bottom in a clean environment; Promptfoo/DeepEval adapters; Playground.
+
 ## Known limitations
 
 See [limitations.md](limitations.md).

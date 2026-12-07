@@ -16,6 +16,7 @@ Auditor(
     observed_at_tolerance_minutes=0,   # how far measured_at may be from a claim's observed_at
     future_match_policy="contradict",  # or "insufficient"
     allow_undated=False,               # allow records without measured_at for selector any/all
+    availability_policy="assume",      # or "strict": never assume a missing available_at
     max_listed_ids=20,                 # record ids listed per exclusion reason / flag
     include_metadata=False,            # copy extra input columns into provenance (privacy: off by default)
 )

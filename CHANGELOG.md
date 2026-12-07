@@ -57,3 +57,23 @@ First public release.
 - Packaging: `hatchling>=1.27`; README links are absolute (PyPI); Python 3.14 documented; release workflow
   publishes to PyPI exactly the files verified on TestPyPI (via a draft GitHub Release), refuses placeholder
   URLs, uses `skip-existing` on TestPyPI; ruff pinned; Dependabot for Actions; CI job without `tzdata` on Windows.
+
+### Owner review 3 (2026-12-07)
+- **Fixed:** a record without `available_at` was silently treated as available at `measured_at` when other
+  records had one. Results relying on that assumption are now flagged `AVAILABILITY_ASSUMED` (with a warn check
+  and `available_at_source` in provenance), the report lists how many records lack it, and
+  `availability_policy="strict"` (CLI `--availability-policy strict`) never assumes: such records are not used and
+  block a verdict when they fall in the deciding scope.
+- **Fixed:** `scripts/mutation_check.py` counted any pytest failure as "killed" and dropped skipped mutations from
+  the denominator. It now requires a passing baseline, verifies the mutated copy is imported, and reports
+  KILLED / SURVIVED / INVALID / SKIPPED; only all-KILLED passes.
+- **Changed:** sodium, potassium and chloride accept mass concentration (mg/dL) via molar mass; unit errors that
+  were previously NOT_VERIFIABLE ("K 5.8 mg/dL") are now CONTRADICTED. Unsupported units are described as
+  "not supported by the current concept definition", not impossible.
+- **Fixed (found by the MIMIC-layout validation run):** MIMIC label spellings `Calcium, Total`, `Bilirubin, Total`,
+  `INR(PT)` and units `units` (pH), `#/uL` did not resolve.
+- **Added:** independent unit-constant check, MIMIC-IV demo validation script, MedTrace-Bench (1,000 cases,
+  labels independent of MedTrace), claim-extraction recipe, Promptfoo/DeepEval adapters, three notebooks,
+  in-browser Playground, release check (artifacts vs commit, checksums, secret scan), usability test protocol.
+- Property-based tests skip cleanly when `hypothesis` is not installed; the network-module test compares against a
+  baseline interpreter.

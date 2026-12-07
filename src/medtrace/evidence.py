@@ -86,6 +86,7 @@ class NormalizedRecord:
     unit_issue: Optional[str] = None
     measured: Optional[datetime] = None
     available: Optional[datetime] = None
+    available_provided: bool = False  # False: available_at missing, availability inferred from measured_at
     time_issue: Optional[str] = None
     duplicate_of: Optional[str] = None
     issues: List[str] = field(default_factory=list)
@@ -108,6 +109,8 @@ class NormalizedRecord:
             "unit": None if r.unit is None else str(r.unit),
             "measured_at": to_iso(self.measured),
             "available_at": to_iso(self.available),
+            "available_at_source": ("provided" if self.available_provided else
+                                    "assumed_from_measured_at" if self.available is not None else "unknown"),
         }
         if include_metadata and r.metadata:
             d["metadata"] = {safe_str(k, 200): _safe(v) for k, v in r.metadata.items()}
@@ -241,6 +244,7 @@ class EvidenceIndex:
         if rec.measured is not None and avail is not None and avail < rec.measured:
             rec.issues.append("available_before_measured")
             avail = rec.measured  # a result cannot be available before it was measured
+        rec.available_provided = avail is not None
         if avail is None and raw.available_at not in (None, "") and rec.time_issue:
             rec.available = None
         else:

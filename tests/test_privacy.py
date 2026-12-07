@@ -48,12 +48,17 @@ def test_data_issues_contain_no_values():
 
 
 def test_no_telemetry_or_network_modules_imported():
+    # compare against a baseline interpreter so that site customisations (sitecustomize, .pth files) that
+    # already import network modules do not cause a false failure
     import subprocess
     import sys
-    code = ("import sys, medtrace, medtrace.cli; "
-            "print([m for m in ('urllib.request', 'http.client', 'requests', 'ssl') if m in sys.modules])")
-    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    assert out.stdout.strip() == "[]"
+    mods = "('urllib.request', 'http.client', 'requests', 'ssl', 'socket')"
+    base = subprocess.run([sys.executable, "-c", f"import sys; print(sorted(m for m in {mods} if m in sys.modules))"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+    after = subprocess.run([sys.executable, "-c", "import sys, medtrace, medtrace.cli; "
+                            f"print(sorted(m for m in {mods} if m in sys.modules))"],
+                           capture_output=True, text=True, check=True).stdout.strip()
+    assert after == base
 
 
 def test_source_has_no_network_imports():
