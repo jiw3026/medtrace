@@ -37,7 +37,13 @@ print(json.dumps({"version": medtrace.__version__, "location": str(p.parent), "c
 
 def run(cmd, cwd, **kw):
     print("+", " ".join(str(c) for c in cmd), flush=True)
-    return subprocess.run([str(c) for c in cmd], cwd=cwd, check=True, text=True, capture_output=True, **kw)
+    try:
+        return subprocess.run([str(c) for c in cmd], cwd=cwd, check=True, text=True, capture_output=True, **kw)
+    except subprocess.CalledProcessError as exc:
+        print(f"FAILED (exit {exc.returncode}): {' '.join(str(c) for c in cmd)}", file=sys.stderr)
+        print("--- stdout ---\n" + (exc.stdout or ""), file=sys.stderr)
+        print("--- stderr ---\n" + (exc.stderr or ""), file=sys.stderr)
+        raise
 
 
 def main() -> int:

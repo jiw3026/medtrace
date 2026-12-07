@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import numbers
 import re
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import dataclass, field, fields
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from typing import Any, Dict, Mapping, Optional, Tuple
@@ -18,6 +18,7 @@ __all__ = [
     "EVIDENCE_FIELDS",
     "parse_number",
     "NumberParseError",
+    "is_na",
 ]
 
 
@@ -77,8 +78,7 @@ class Claim:
     metadata: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
-        d = asdict(self)
-        return {k: _jsonable(v) for k, v in d.items()}
+        return {f.name: _jsonable(getattr(self, f.name)) for f in fields(self)}
 
 
 @dataclass
@@ -114,27 +114,56 @@ class EvidenceRecord:
     metadata: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
-        d = asdict(self)
-        return {k: _jsonable(v) for k, v in d.items()}
+        return {f.name: _jsonable(getattr(self, f.name)) for f in fields(self)}
 
 
 CLAIM_FIELDS: Tuple[str, ...] = tuple(f.name for f in fields(Claim))
 EVIDENCE_FIELDS: Tuple[str, ...] = tuple(f.name for f in fields(EvidenceRecord))
 
 
-def _jsonable(v: Any) -> Any:
+MAX_DEPTH = 20
+
+
+def is_na(v: Any) -> bool:
+    """``True`` for None, NaN, pandas ``NA``/``NaT`` (without importing pandas)."""
+    if v is None:
+        return True
+    if type(v).__name__ in ("NAType", "NaTType"):
+        return True
+    if isinstance(v, float):
+        return v != v
+    return False
+
+
+def safe_str(v: Any, limit: int = 2000) -> str:
+    """``str()`` that never raises (deeply nested objects) and is length-limited."""
+    try:
+        s = str(v)
+    except (RecursionError, ValueError, TypeError):
+        s = f"<unprintable {type(v).__name__}>"
+    return s if len(s) <= limit else s[:limit] + "..."
+
+
+def _jsonable(v: Any, depth: int = 0) -> Any:
     if v is None or isinstance(v, (str, bool, int)):
         return v
     if isinstance(v, float):
         return v if math.isfinite(v) else str(v)
+    if is_na(v):
+        return None
+    if depth >= MAX_DEPTH:
+        return f"<nested {type(v).__name__} truncated>"
     if isinstance(v, Mapping):
-        return {str(k): _jsonable(x) for k, x in v.items()}
+        return {safe_str(k, 200): _jsonable(x, depth + 1) for k, x in v.items()}
     if isinstance(v, (list, tuple)):
-        return [_jsonable(x) for x in v]
+        return [_jsonable(x, depth + 1) for x in v]
     iso = getattr(v, "isoformat", None)
     if callable(iso):
-        return iso()
-    return str(v)
+        try:
+            return iso()
+        except Exception:  # pragma: no cover
+            pass
+    return safe_str(v)
 
 
 # ---------------------------------------------------------------------------
@@ -154,14 +183,14 @@ def parse_number(value: Any) -> Optional[Tuple[float, float]]:
     """Parse a numeric value strictly.
 
     Returns ``(value, half_ulp)`` where ``half_ulp`` is half of the last
-    reported decimal place (``"5.2"`` -> 0.05, ``"140"`` -> 0.5). Returns
+    reported decimal place (``"5.2"`` -> 0.05, ``"140"`` -> 0.5, never coarser than 0.5). Returns
     ``None`` for missing values (None / empty string / NaN). Raises
     :class:`NumberParseError` for non-numeric or non-finite input.
 
     Strings with thousands separators, comparators (``"<0.01"``) or units are
     rejected rather than guessed.
     """
-    if value is None:
+    if is_na(value):
         return None
     if isinstance(value, bool):
         raise NumberParseError("non_numeric", "boolean is not a number")
@@ -181,7 +210,10 @@ def parse_number(value: Any) -> Optional[Tuple[float, float]]:
             raise NumberParseError("non_finite", "value is infinite")
         text = str(value)
     elif isinstance(value, numbers.Integral):
-        return float(int(value)), 0.5
+        try:
+            return float(int(value)), 0.5
+        except OverflowError:
+            raise NumberParseError("non_finite", "integer is too large")
     elif isinstance(value, numbers.Real):
         f = float(value)
         if math.isnan(f):
@@ -201,8 +233,9 @@ def parse_number(value: Any) -> Optional[Tuple[float, float]]:
     exp = d.as_tuple().exponent
     if not isinstance(exp, int):  # pragma: no cover
         raise NumberParseError("non_numeric", "invalid number")
-    if d == 0:
-        exp = min(exp, 0)  # "0e3" carries no meaningful coarse precision
+    # Positive exponents ("1e2", "1.4E+2") would imply coarse precision (+-50). Written clinical values
+    # rarely mean that, so precision is capped at the units digit (conservative: never widens matching).
+    exp = min(exp, 0)
     try:
         half_ulp = 0.5 * (10.0 ** exp)
     except OverflowError:  # pragma: no cover - only reachable for zero mantissas, capped above

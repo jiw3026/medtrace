@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install ruff
+      - run: pip install "ruff==0.17.*"
       - run: ruff check src tests
 
   test:
@@ -37,6 +37,11 @@ jobs:
         run: python -m pip install -e ".[test]" tzdata
       - name: Tests
         run: python -m pytest -m "not perf" --cov=medtrace --cov-branch --cov-report=term
+      - name: Windows without tzdata (IANA zones must fail cleanly)
+        if: matrix.os == 'windows-latest' && matrix.python == '3.12'
+        run: |
+          python -m pip uninstall -y tzdata
+          python -m pytest tests/test_time.py tests/test_audit_b.py -m "not perf"
       - name: Performance smoke test
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         run: python -m pytest -m perf -s

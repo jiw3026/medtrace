@@ -72,3 +72,8 @@ def test_iana_timezone():
     except TimeParseError:
         pytest.skip("tz database not available")
     assert to_iso(parse_timestamp("2026-01-01T21:00:00", tz)) == "2026-01-01T12:00:00Z"
+
+
+def test_unknown_zone_message_mentions_tzdata():
+    with pytest.raises(TimeParseError, match="tzdata"):
+        resolve_timezone("Not/AZone")

@@ -104,8 +104,9 @@ def test_field_map_mimic(tmp_path):
             "1,10001,20001,50971,Potassium,5.8,mEq/L,2026-01-01 08:00:00,2026-01-01 08:40:00,abnormal\n")
     ev = load_evidence(write(tmp_path, "lab.csv", text), field_map=MIMIC_IV_LABEVENTS_FIELD_MAP)
     assert ev[0]["patient_id"] == "10001" and ev[0]["measured_at"] == "2026-01-01 08:00:00"
-    rep = Auditor(assume_timezone="UTC").verify([{"concept": "potassium", "value": 5.8, "unit": "mmol/L"}], ev,
-                                                 patient_id=10001, encounter_id=20001, as_of="2026-01-01T12:00:00Z")
+    aud = Auditor(assume_timezone="UTC", include_metadata=True)
+    rep = aud.verify([{"concept": "potassium", "value": 5.8, "unit": "mmol/L"}], ev,
+                     patient_id=10001, encounter_id=20001, as_of="2026-01-01T12:00:00Z")
     assert rep[0].status == S.SUPPORTED
     assert rep[0].evidence_used[0]["metadata"]["flag"] == "abnormal"
 

@@ -1,8 +1,11 @@
 name: Release
 
-# 1) push a tag vX.Y.Z  -> build, verify, publish to TestPyPI, re-install from TestPyPI
-# 2) publish a GitHub Release for the tag -> publish to PyPI (requires approval of the `pypi` environment)
-# Uses PyPI Trusted Publishing (no API tokens stored in the repository).
+# 1) push a tag vX.Y.Z  -> build, test, verify, publish to TestPyPI, re-install from TestPyPI,
+#                          then create a DRAFT GitHub Release holding the exact verified files.
+# 2) publish that GitHub Release -> the SAME files (not a rebuild) are published to PyPI
+#                          (requires approval of the `pypi` environment), then re-installed and smoke-tested.
+# Uses PyPI Trusted Publishing: no API tokens are stored in the repository.
+# One-time setup: see CONTRIBUTING.md ("Releasing").
 
 on:
   push:
@@ -15,28 +18,34 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Refuse placeholder project URLs
+        run: |
+          if grep -n "OWNER/medtrace" pyproject.toml README.md CONTRIBUTING.md; then
+            echo "Replace the OWNER placeholder with the real GitHub account before releasing." && exit 1
+          fi
       - name: Check tag matches package version
         run: |
           V=$(python -c "import re;print(re.search(r'\"(.+)\"', open('src/medtrace/_version.py').read()).group(1))")
           test "${GITHUB_REF_NAME#v}" = "$V" || (echo "tag ${GITHUB_REF_NAME} != version $V" && exit 1)
-      - run: python -m pip install build twine -e ".[test]"
+      - run: python -m pip install "build==1.*" "twine>=5" -e ".[test]"
       - run: python -m pytest -m "not perf"
       - run: python -m build
       - run: python -m twine check --strict dist/*
       - run: python scripts/verify_install.py dist/*.whl
+      - run: python scripts/verify_install.py dist/*.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
 
   testpypi:
-    if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     environment: testpypi
@@ -50,9 +59,9 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
 
   testpypi-verify:
-    if: github.event_name == 'push'
     needs: testpypi
     runs-on: ubuntu-latest
     steps:
@@ -62,26 +71,49 @@ jobs:
           python-version: "3.12"
       - name: Install from TestPyPI and smoke-test
         run: |
-          sleep 60
-          python scripts/verify_install.py "medtrace==${GITHUB_REF_NAME#v}" \
-            --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/
+          for i in 1 2 3 4 5; do
+            python scripts/verify_install.py "medtrace==${GITHUB_REF_NAME#v}" \
+              --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ && exit 0
+            sleep 60
+          done
+          exit 1
 
-  pypi:
-    if: github.event_name == 'release'
-    needs: build
+  draft-release:
+    needs: testpypi-verify
     runs-on: ubuntu-latest
-    environment: pypi
     permissions:
-      id-token: write
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist/
+      - name: Create draft GitHub Release with the verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft \
+            --title "MedTrace ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md and docs/release-notes-${GITHUB_REF_NAME#v}.md"
+
+  pypi:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Download the files verified on TestPyPI (attached to this release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dist
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir dist \
+            --pattern "*.whl" --pattern "*.tar.gz"
+          ls -l dist
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   pypi-verify:
-    if: github.event_name == 'release'
     needs: pypi
     runs-on: ${{ matrix.os }}
     strategy:
@@ -95,5 +127,8 @@ jobs:
       - name: Install from PyPI and smoke-test
         shell: bash
         run: |
-          sleep 90
-          python scripts/verify_install.py "medtrace==${GITHUB_REF_NAME#v}"
+          for i in 1 2 3 4 5; do
+            python scripts/verify_install.py "medtrace==${GITHUB_REF_NAME#v}" && exit 0
+            sleep 60
+          done
+          exit 1

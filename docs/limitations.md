@@ -31,7 +31,8 @@ MedTrace is deliberately narrow: it verifies structured claims against structure
 
 * Naive timestamps require `assume_timezone`; ambiguous/non-existent local times around DST transitions are
   resolved by Python's default (`fold=0`).
-* Records without `available_at` are assumed available at `measured_at`.
+* Records without `available_at` are assumed available at `measured_at` (a warning is added to the report when
+  no record has `available_at`, because late-reported results cannot then be detected).
 * `observed_at` with a tolerance treats all records in the tolerance window as one time point.
 
 ## Trends
@@ -47,7 +48,8 @@ MedTrace is deliberately narrow: it verifies structured claims against structure
 ## Engineering
 
 * Single-process, in-memory. Measured up to 400,000 records / 16,000 claims in one call (~13 s indexing,
-  ~6 s verification on a 2-vCPU container, see release notes); split larger datasets per patient or batch.
+  ~6 s verification on a 2-vCPU container, see release notes). Memory use is roughly 30x the CSV file size
+  (a 61 MB / 1M-row CSV needed ~1.8 GB); split larger datasets per patient or batch.
 * Identifiers are case-sensitive strings.
 * No dataset-specific adapters (MIMIC-IV / eICU) beyond a column-name preset.
 * Interactive demo (e.g. Hugging Face Spaces) is not part of v0.1.0.

@@ -24,7 +24,8 @@ from .units import UnitError, parse_unit
 
 __all__ = ["parse_claim_text", "split_sentences"]
 
-_NEGATION = re.compile(r"\b(not|no|never|without|n't|denies|negative)\b", re.IGNORECASE)
+_NEGATION = re.compile(r"(\b(not|no|never|without|denies|negative)\b|n't\b)", re.IGNORECASE)
+_BAD_OPERATORS = re.compile(r"=>|=<|<>|!=|=\s*[<>]")
 _PREFIX = r"(?:(?:the|a|patient'?s|his|her|their|latest|current|most\s+recent|last|recent)\s+)*"
 _VERB = r"(?:\s+(?:level|value|count|result))?(?:\s*(?:is|was|of|=|:|at|measured\s+at|came\s+back\s+at|reading\s+of))?"
 _CMP = (r"(?:(?P<cmp>>=|<=|>|<|≥|≤|above|below|over|under|greater\s+than|less\s+than|"
@@ -67,6 +68,8 @@ def parse_claim_text(text: str, registry: Optional[ConceptRegistry] = None
         return None, "more than one sentence"
     if _NEGATION.search(s):
         return None, "negation is not supported"
+    if _BAD_OPERATORS.search(s):
+        return None, "ambiguous comparison operator"
     if len(s) > 200:
         return None, "sentence too long"
     alt = _concept_alt(registry)

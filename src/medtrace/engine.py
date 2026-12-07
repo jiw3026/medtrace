@@ -30,11 +30,11 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from ._version import __version__
-from .concepts import Concept, ConceptRegistry
+from .concepts import Concept, ConceptRegistry, is_missing_concept
 from .evidence import EvidenceIndex, NormalizedRecord, normalize_id
 from .parser import parse_claim_text
 from .report import Report, VerificationResult
-from .schema import CLAIM_FIELDS, Claim, NumberParseError, Status, parse_number
+from .schema import CLAIM_FIELDS, Claim, NumberParseError, Status, is_na, parse_number, safe_str
 from .timeutil import TimeParseError, parse_timestamp, resolve_timezone, to_iso
 from .units import UnitDef, UnitError, conversion_slope, convert, parse_unit
 
@@ -79,6 +79,12 @@ class _Ctx:
     used: List[NormalizedRecord] = field(default_factory=list)
     used_values: Dict[str, Tuple[float, str]] = field(default_factory=dict)
     details: Dict[str, Any] = field(default_factory=dict)
+    shadows: List[Tuple[NormalizedRecord, Optional[datetime]]] = field(default_factory=list)
+    code: Optional[str] = None
+    win_end_raw: Optional[datetime] = None
+    selector: Optional[str] = None
+    decided_time: Optional[datetime] = None
+    trend_span: Optional[Tuple[datetime, datetime]] = None
 
     def check(self, rule: str, outcome: str, message: str) -> None:
         self.checks.append({"rule": rule, "outcome": outcome, "message": message})
@@ -106,7 +112,7 @@ def coerce_claim(item: Any, index: int) -> Claim:
     elif isinstance(item, str):
         c = Claim(kind="text", text=item)
     elif isinstance(item, Mapping):
-        known = {k: item[k] for k in item if k in CLAIM_FIELDS and k != "metadata"}
+        known = {k: (None if is_na(item[k]) else item[k]) for k in item if k in CLAIM_FIELDS and k != "metadata"}
         meta: Dict[str, Any] = {}
         if isinstance(item.get("metadata"), Mapping):
             meta.update(item["metadata"])
@@ -114,14 +120,17 @@ def coerce_claim(item: Any, index: int) -> Claim:
             if k not in CLAIM_FIELDS:
                 meta[str(k)] = item[k]
         if "type" in meta and "kind" not in known:
-            known["kind"] = meta.pop("type")
+            t = meta.pop("type")
+            known["kind"] = None if is_na(t) else t
         c = Claim(**known, metadata=meta)
     else:
         raise TypeError(f"unsupported claim type {type(item).__name__}")
-    # Empty strings (typical for blank CSV cells) mean "not provided".
+    # Empty strings (typical for blank CSV cells) and NaN/NA mean "not provided".
     for name in CLAIM_FIELDS:
         v = getattr(c, name)
-        if isinstance(v, str) and v.strip() == "" and name not in ("text",):
+        if name != "metadata" and is_na(v):
+            setattr(c, name, None)
+        elif isinstance(v, str) and v.strip() == "" and name not in ("text",):
             setattr(c, name, None)
     if c.kind is None:
         c.kind = "value"
@@ -129,11 +138,41 @@ def coerce_claim(item: Any, index: int) -> Claim:
         c.comparator = "="
     if c.trend_method is None:
         c.trend_method = "endpoints"
-    if c.claim_id is None or str(c.claim_id).strip() == "":
+    if c.claim_id is None or not isinstance(c.claim_id, (str, int)) or isinstance(c.claim_id, bool) \
+            or str(c.claim_id).strip() == "":
+        if c.claim_id is not None:
+            c.metadata = dict(c.metadata or {})
+            c.metadata["_invalid_claim_id"] = safe_str(c.claim_id, 100)
         c.claim_id = f"claim-{index + 1}"
     else:
         c.claim_id = str(c.claim_id)
+    if not isinstance(c.metadata, dict):
+        c.metadata = {"value": c.metadata}
     return c
+
+
+_STRING_FIELDS = ("kind", "concept", "unit", "comparator", "selector", "direction", "trend_method", "text")
+_ID_FIELDS = ("code", "patient_id", "encounter_id")
+
+
+def claim_schema_errors(c: Claim) -> List[str]:
+    """Type errors that make a claim uninterpretable (never coerced silently)."""
+    errs = []
+    if "_invalid_claim_id" in (c.metadata or {}):
+        errs.append("claim_id must be a string or integer")
+    for name in _STRING_FIELDS:
+        v = getattr(c, name)
+        if v is not None and not isinstance(v, str):
+            errs.append(f"{name} must be a string, got {type(v).__name__}")
+    for name in _ID_FIELDS:
+        v = getattr(c, name)
+        if v is None:
+            continue
+        try:
+            normalize_id(v)
+        except TypeError:
+            errs.append(f"{name} must be a string or integer, got {type(v).__name__}")
+    return errs
 
 
 class Auditor:
@@ -156,7 +195,9 @@ class Auditor:
         allow_undated: allow records without ``measured_at`` for selectors
             ``any``/``all`` without a window. Default ``False``.
         max_listed_ids: max record ids listed per exclusion reason.
-        include_metadata: include record metadata in provenance output.
+        include_metadata: copy extra input columns (record metadata) into report
+            provenance. Default ``False`` so that unrelated identifiers (names,
+            dates of birth ...) present in the input are not copied into reports.
     """
 
     def __init__(
@@ -168,7 +209,7 @@ class Auditor:
         future_match_policy: str = "contradict",
         allow_undated: bool = False,
         max_listed_ids: int = 20,
-        include_metadata: bool = True,
+        include_metadata: bool = False,
     ) -> None:
         if precision not in ("reported", "exact"):
             raise ValueError("precision must be 'reported' or 'exact'")
@@ -177,11 +218,21 @@ class Auditor:
         tol = float(observed_at_tolerance_minutes)
         if not math.isfinite(tol) or tol < 0:
             raise ValueError("observed_at_tolerance_minutes must be a finite non-negative number")
+        try:
+            tol_td = timedelta(minutes=tol)
+        except OverflowError:
+            raise ValueError("observed_at_tolerance_minutes is too large") from None
+        if registry is not None and not isinstance(registry, ConceptRegistry):
+            raise TypeError(f"registry must be a ConceptRegistry, got {type(registry).__name__}")
+        if isinstance(max_listed_ids, bool) or not isinstance(max_listed_ids, int):
+            raise TypeError("max_listed_ids must be an integer")
+        if max_listed_ids < 0:
+            raise ValueError("max_listed_ids must be >= 0")
         self.registry = registry or ConceptRegistry()
         self.assume_timezone = assume_timezone
         self._tz = resolve_timezone(assume_timezone)
         self.precision = precision
-        self.observed_at_tolerance = timedelta(minutes=tol)
+        self.observed_at_tolerance = tol_td
         self.future_match_policy = future_match_policy
         self.allow_undated = bool(allow_undated)
         self.max_listed_ids = int(max_listed_ids)
@@ -192,6 +243,10 @@ class Auditor:
         """Validate and index evidence once (reuse it for many ``verify`` calls)."""
         if isinstance(evidence, EvidenceIndex):
             return evidence
+        if isinstance(evidence, (bytes, bytearray)) or (
+                evidence is not None and not isinstance(evidence, Mapping) and not hasattr(evidence, "__iter__")):
+            raise TypeError(f"evidence must be a list of records, a DataFrame or an EvidenceIndex, "
+                            f"got {type(evidence).__name__}")
         return EvidenceIndex(evidence, self.registry, self._tz)
 
     def settings(self) -> Dict[str, Any]:
@@ -223,14 +278,14 @@ class Auditor:
             as_of: reference time; evidence not available at this time is
                 excluded and claims about later times are flagged.
         """
+        pid = normalize_id(patient_id)
+        eid = normalize_id(encounter_id)
+        claim_list = _as_list(claims)
         idx = self.index(evidence)
         try:
             as_of_dt = parse_timestamp(as_of, self._tz)
         except TimeParseError as exc:
             raise ValueError(f"invalid as_of: {exc}") from None
-        pid = normalize_id(patient_id)
-        eid = normalize_id(encounter_id)
-        claim_list = _as_list(claims)
         warnings: List[str] = []
         if as_of_dt is None:
             warnings.append("as_of not provided: temporal availability (look-ahead) checks are disabled")
@@ -238,6 +293,10 @@ class Auditor:
             warnings.append("no claims supplied")
         if len(idx) == 0:
             warnings.append("no evidence records supplied")
+        if as_of_dt is not None and len(idx) and not any(
+                _present(r.raw.available_at) and (pid is None or r.patient == pid) for r in idx.records):
+            warnings.append("no record has available_at: results are assumed available at measured_at, so "
+                            "look-ahead through late-reported results cannot be detected")
         results: List[VerificationResult] = []
         seen_ids: Dict[str, int] = {}
         for i, item in enumerate(claim_list):
@@ -265,9 +324,13 @@ class Auditor:
         """Run several verifications. Each job is a dict with ``claims`` and
         optionally ``evidence``, ``patient_id``, ``encounter_id``, ``as_of``.
         A shared ``evidence`` is indexed once."""
+        if isinstance(jobs, (str, bytes, Mapping)):
+            raise TypeError("jobs must be an iterable of dicts")
         shared = self.index(evidence) if evidence is not None else None
         out = []
         for job in jobs:
+            if not isinstance(job, Mapping):
+                raise TypeError(f"each job must be a dict, got {type(job).__name__}")
             ev = job.get("evidence", shared)
             if ev is None:
                 raise ValueError("each job needs 'evidence' unless a shared evidence is given")
@@ -287,6 +350,9 @@ class Auditor:
             return self._result(ctx, Status.NOT_VERIFIABLE, "claim.schema", str(exc))
         ctx = _Ctx(claim)
         try:
+            errs = claim_schema_errors(claim)
+            if errs:
+                raise _Abort(Status.NOT_VERIFIABLE, "claim.schema", "; ".join(errs))
             kind = str(claim.kind or "value").strip().lower()
             if kind == "text":
                 claim, kind = self._parse_text(ctx, claim)
@@ -300,11 +366,54 @@ class Auditor:
                 status, rule, reason = self._verify_value(ctx, claim, concept, idx, patient, encounter, as_of)
             else:
                 status, rule, reason = self._verify_trend(ctx, claim, concept, idx, patient, encounter, as_of)
+            status, rule, reason = self._apply_shadows(ctx, kind, status, rule, reason)
         except _Abort as ab:
             status, rule, reason = ab.status, ab.rule, ab.reason
             if not any(c["rule"] == ab.rule and c["outcome"] == "fail" for c in ctx.checks):
                 ctx.check(ab.rule, "fail", ab.reason)
         return self._result(ctx, status, rule, reason)
+
+    _DECIDING_RULES = frozenset({"numeric.compare", "conflict.same_time", "trend.direction", "trend.monotonic",
+                                 "trend.range", "trend.ambiguous"})
+
+    def _apply_shadows(self, ctx: _Ctx, kind: str, status: Status, rule: str, reason: str
+                       ) -> Tuple[Status, str, str]:
+        """Downgrade a verdict when a relevant record exists but could not be used
+        (unparseable value, unknown/missing/incompatible unit, invalid timestamp)
+        and that record could have changed the verdict."""
+        if not ctx.shadows or rule not in self._DECIDING_RULES:
+            return status, rule, reason
+        sel = ctx.selector
+        hits: List[NormalizedRecord] = []
+        flag = "UNUSABLE_RECORD_IN_SCOPE"
+        if kind == "value":
+            if sel == "latest" and ctx.decided_time is not None:
+                hits = [r for r, t in ctx.shadows if t is None or t >= ctx.decided_time]
+                flag = "UNUSABLE_NEWER_RECORD"
+            elif sel == "at":
+                hits = [r for r, _ in ctx.shadows]
+            elif sel == "all" and status == Status.SUPPORTED:
+                hits = [r for r, _ in ctx.shadows]
+            elif sel == "any" and status == Status.CONTRADICTED:
+                hits = [r for r, _ in ctx.shadows]
+        elif ctx.trend_span is not None:
+            t0, t1 = ctx.trend_span
+            hits = [r for r, t in ctx.shadows if t is None or t < t0 or t > t1]
+            claimed = ctx.details.get("direction_claimed")
+            if not hits and status == Status.SUPPORTED and (
+                    claimed == "stable" or ctx.details.get("method") == "monotonic"):
+                hits = [r for r, _ in ctx.shadows]
+        if not hits:
+            return status, rule, reason
+        ids = [r.record_id for r in hits]
+        ctx.flag(flag)
+        ctx.details["unusable_record_ids"] = ids[: self.max_listed_ids]
+        ctx.check("evidence.unusable_record", "fail",
+                  f"{len(ids)} relevant record(s) could not be used and could change the verdict "
+                  f"(would have been {status.value}): {', '.join(ids[:5])}")
+        return (Status.INSUFFICIENT_EVIDENCE, "evidence.unusable_record",
+                f"{len(ids)} relevant record(s) ({', '.join(ids[:5])}) have an unusable value, unit or timestamp "
+                f"and could change the verdict; without them the result would be {status.value}")
 
     def _result(self, ctx: _Ctx, status: Status, rule: str, reason: str) -> VerificationResult:
         excluded = OrderedDict()
@@ -373,6 +482,12 @@ class Auditor:
         return patient, encounter
 
     def _resolve_concept(self, ctx: _Ctx, claim: Claim) -> Concept:
+        conflict = self.registry.conflict(claim.concept, claim.code)
+        if conflict is not None:
+            raise _Abort(Status.NOT_VERIFIABLE, "concept.match",
+                         f"claim concept name resolves to '{conflict[0]}' but its code resolves to '{conflict[1]}'")
+        if not is_missing_concept(claim.code):
+            ctx.code = str(claim.code).strip().lower()
         concept = self.registry.resolve(claim.concept, claim.code)
         if concept is None:
             raise _Abort(Status.NOT_VERIFIABLE, "concept.match", "claim has no concept")
@@ -419,6 +534,7 @@ class Auditor:
         we = self._time(ctx, claim.window_end, "window_end")
         if ws is not None and we is not None and ws > we:
             raise _Abort(Status.NOT_VERIFIABLE, "temporal.claim_time", "window_start is after window_end")
+        ctx.win_end_raw = we
         if as_of is not None:
             if ws is not None and ws > as_of:
                 ctx.flag("FUTURE_REFERENCE")
@@ -434,53 +550,99 @@ class Auditor:
         return ws, we
 
     # ----------------------------------------------------------- gathering
+    _SHADOW_ISSUES = frozenset({"non_numeric_value", "non_finite_value", "unit_unknown", "unit_missing",
+                                "unit_incompatible", "invalid_timestamp", "ambiguous_field_name"})
+
     def _gather(self, ctx: _Ctx, idx: EvidenceIndex, concept: Concept, patient: str,
                 encounter: Optional[str], as_of: Optional[datetime], target: Optional[UnitDef],
                 ws: Optional[datetime], we: Optional[datetime], needs_time: bool,
-                explicit_window: bool = False
+                explicit_window: bool = False, win_end: Optional[datetime] = None,
+                claim_code: Optional[str] = None,
                 ) -> Tuple[List[_Cand], Dict[str, List[_Cand]], Optional[UnitDef]]:
-        """Apply identity/encounter/value/unit/time filters.
+        """Apply identity/code/encounter/value/unit/time filters.
+
+        Order matters: the claim's own time window is applied *before* the
+        ``as_of`` cutoff, so that records outside the claimed time are never
+        used as look-ahead evidence against the claim.
 
         Returns usable candidates and *diagnostic* candidates (records that
         were excluded for a reason that is useful to explain a mismatch).
+        Records that would have been relevant but are unusable (bad value, unit
+        or timestamp) are collected in ``ctx.shadows``.
         """
         usable: List[_Cand] = []
         diag: Dict[str, List[_Cand]] = {"future": [], "other_encounter": [], "outside_window": []}
         records = idx.by_patient_concept.get((patient, concept.id), [])
+        end = win_end if win_end is not None else (we if explicit_window else None)
+
+        def in_window(t: datetime) -> bool:
+            return not (ws is not None and t < ws) and not (end is not None and t > end)
+
         for r in records:
             if r.duplicate_of is not None:
                 ctx.exclude("duplicate_record", r)
                 continue
-            if r.value is None:
-                ctx.exclude(r.value_issue or "missing_value", r)
-                continue
-            if r.unit is None:
-                ctx.exclude(r.unit_issue or "unit_missing", r)
-                continue
-            if target is None:
-                target = r.unit
-            try:
-                v = convert(r.value, r.unit, target, concept)
-                slope = conversion_slope(r.unit, target, concept)
-            except UnitError:
-                ctx.exclude("unit_incompatible", r)
-                continue
-            cand = _Cand(r, v, r.half_ulp * slope, r.unit == target)
+            if claim_code is not None and not is_missing_concept(r.raw.code) and \
+                    str(r.raw.code).strip().lower() != claim_code:
+                a = self.registry.lookup(code=claim_code)
+                b = self.registry.lookup(code=r.raw.code)
+                if a is None or b is None or a.id != b.id:
+                    ctx.exclude("code_mismatch", r)
+                    continue
             if encounter is not None and r.encounter != encounter:
                 if r.encounter is None:
                     ctx.exclude("encounter_unknown", r)
-                else:
-                    ctx.exclude("other_encounter", r)
-                    diag["other_encounter"].append(cand)
+                    continue
+                other_enc = True
+            else:
+                other_enc = False
+            reason = None
+            if r.value is None:
+                reason = r.value_issue or "missing_value"
+            elif r.unit is None:
+                reason = r.unit_issue or "unit_missing"
+            elif r.time_issue is not None and (r.measured is None or as_of is not None):
+                reason = "invalid_timestamp"
+            cand = None
+            if reason is None:
+                if target is None:
+                    target = r.unit
+                try:
+                    v = convert(r.value, r.unit, target, concept)
+                    slope = conversion_slope(r.unit, target, concept)
+                    cand = _Cand(r, v, r.half_ulp * slope, r.unit == target)
+                except UnitError:
+                    reason = "unit_incompatible"
+            if reason is not None:
+                ctx.exclude("other_encounter" if other_enc else reason, r)
+                if not other_enc and reason in self._SHADOW_ISSUES:
+                    if r.measured is None:
+                        if reason == "invalid_timestamp":
+                            ctx.shadows.append((r, None))  # time unknown: could be the newest record
+                    elif in_window(r.measured) and (as_of is None or (
+                            r.measured <= as_of and (r.available is None or r.available <= as_of))):
+                        ctx.shadows.append((r, r.measured))
                 continue
-            if r.time_issue is not None and (r.measured is None or as_of is not None):
-                ctx.exclude("invalid_timestamp", r)
+            assert cand is not None
+            if other_enc:
+                ctx.exclude("other_encounter", r)
+                diag["other_encounter"].append(cand)
                 continue
             if r.measured is None:
                 if needs_time or explicit_window or (as_of is not None and not self.allow_undated):
                     ctx.exclude("undated", r)
                     continue
-            if as_of is not None and r.measured is not None:
+                if as_of is not None and r.raw.available_at not in (None, "") and \
+                        (r.available is None or r.available > as_of):
+                    ctx.exclude("not_yet_available_at_as_of", r)
+                    continue
+                usable.append(cand)
+                continue
+            if (ws is not None and r.measured < ws) or (end is not None and r.measured > end):
+                ctx.exclude("outside_window", r)
+                diag["outside_window"].append(cand)
+                continue
+            if as_of is not None:
                 if r.measured > as_of:
                     ctx.exclude("measured_after_as_of", r)
                     diag["future"].append(cand)
@@ -492,11 +654,9 @@ class Auditor:
                     ctx.exclude("not_yet_available_at_as_of", r)
                     diag["future"].append(cand)
                     continue
-            if r.measured is not None:
-                if (ws is not None and r.measured < ws) or (we is not None and r.measured > we):
-                    ctx.exclude("outside_window", r)
-                    diag["outside_window"].append(cand)
-                    continue
+            if we is not None and r.measured > we:
+                ctx.exclude("outside_window", r)
+                continue
             usable.append(cand)
         n_total = len(records)
         n_excl = sum(len(v) for v in ctx.excluded.values())
@@ -647,6 +807,7 @@ class Auditor:
                 we = obs + tol
             except OverflowError:
                 we = datetime.max.replace(tzinfo=timezone.utc)
+            ctx.win_end_raw = we
             if as_of is not None and we > as_of:
                 we = as_of
             ctx.check("temporal.window", "pass",
@@ -658,13 +819,15 @@ class Auditor:
             ws, we = self._window(ctx, claim, as_of)
             ctx.check("temporal.window", "pass",
                       f"selector '{selector}' over window [{to_iso(ws) or '-inf'}, {to_iso(we) or '+inf'}]")
+        ctx.selector = selector
         ctx.details.update({"selector": selector, "window_start": to_iso(ws), "window_end": to_iso(we),
                             "claim_value": cv, "claim_unit": target.symbol, "comparator": cmp})
 
-        explicit = (self._time(ctx, claim.window_start, "window_start") is not None
+        explicit = (selector == "at" or self._time(ctx, claim.window_start, "window_start") is not None
                     or self._time(ctx, claim.window_end, "window_end") is not None)
         usable, diag, _ = self._gather(ctx, idx, concept, patient, encounter, as_of, target, ws, we,
-                                       needs_time=selector in ("latest", "at"), explicit_window=explicit)
+                                       needs_time=selector in ("latest", "at"), explicit_window=explicit,
+                                       win_end=ctx.win_end_raw, claim_code=ctx.code)
 
         def pred(c: _Cand) -> bool:
             return self._match(cv, ch, cmp, c, tol_abs, tol_rel)
@@ -706,6 +869,7 @@ class Auditor:
         if selector in ("latest", "at"):
             if selector == "latest":
                 t, g = groups[-1]
+                ctx.decided_time = t
                 where = f"latest record(s) at {to_iso(t)}"
                 note_conflicts([groups[-1]])
             else:
@@ -855,8 +1019,10 @@ class Auditor:
         ws, we = self._window(ctx, claim, as_of)
         ctx.check("temporal.window", "pass",
                   f"trend window [{to_iso(ws) or '-inf'}, {to_iso(we) or '+inf'}], method '{method}'")
+        explicit = ctx.win_end_raw is not None or ws is not None
         usable, diag, target = self._gather(ctx, idx, concept, patient, encounter, as_of, target, ws, we,
-                                            needs_time=True)
+                                            needs_time=True, explicit_window=explicit,
+                                            win_end=ctx.win_end_raw, claim_code=ctx.code)
         ctx.details.update({"direction_claimed": direction, "window_start": to_iso(ws), "window_end": to_iso(we),
                             "method": method, "threshold": threshold,
                             "unit": target.symbol if target else None})
@@ -864,7 +1030,7 @@ class Auditor:
         ctx.details["n_timepoints"] = len(groups)
         if len(groups) < 2:
             fut_groups = self._groups(usable + diag["future"])
-            if len(fut_groups) >= 2 and self._trend_dir(fut_groups, threshold)[0] == direction:
+            if len(fut_groups) >= 2 and self._unambiguous_dir(fut_groups, threshold) == direction:
                 ctx.flag("FUTURE_LEAKAGE_SUSPECTED")
                 ctx.check("temporal.future_information", "warn",
                           "the claimed direction appears only if records unavailable at as_of are used")
@@ -877,6 +1043,7 @@ class Auditor:
             return (Status.INSUFFICIENT_EVIDENCE, "trend.points",
                     f"only {len(groups)} distinct time point(s) in the window; a direction cannot be determined")
         (t0, g0), (t1, g1) = groups[0], groups[-1]
+        ctx.trend_span = (t0, t1)
         assert target is not None
         self._use(ctx, g0 + g1, target)
         if any(not self._consistent(g) for _, g in groups):
@@ -909,6 +1076,18 @@ class Auditor:
                     "reported precision; increase/decrease is not determined")
         basis = (f"threshold {_fmt(threshold)} {target.symbol}" if threshold is not None
                  else "reported precision")
+        if direction == "stable" and threshold is not None:
+            vals = [_mean(g) for _, g in groups]
+            spread = max(vals) - min(vals)
+            ctx.details["range"] = spread
+            if spread > threshold + 1e-9 * max(1.0, max(abs(v) for v in vals)):
+                ctx.check("trend.range", "fail",
+                          f"values span {_fmt(spread)} {target.symbol} within the window, more than the "
+                          f"threshold {_fmt(threshold)}")
+                return (Status.CONTRADICTED, "trend.range",
+                        f"values range from {_fmt(min(vals))} to {_fmt(max(vals))} {target.symbol} in the window "
+                        f"(span {_fmt(spread)} > threshold {_fmt(threshold)}); not stable")
+            ctx.check("trend.range", "pass", f"all values within {_fmt(threshold)} {target.symbol}")
         if method == "monotonic" and nonmono and direction != "stable":
             ctx.check("trend.direction", "fail", "series is not monotonic")
             return (Status.CONTRADICTED, "trend.monotonic",
@@ -921,7 +1100,7 @@ class Auditor:
         ctx.check("trend.direction", "fail", f"observed '{observed}', claimed '{direction}' ({basis})")
         if diag["future"]:
             fg = self._groups(usable + diag["future"])
-            if self._trend_dir(fg, threshold)[0] == direction:
+            if self._unambiguous_dir(fg, threshold) == direction:
                 ctx.flag("FUTURE_LEAKAGE_SUSPECTED")
                 ctx.check("temporal.future_information", "warn",
                           "the claimed direction appears if records unavailable at as_of are included")
@@ -947,6 +1126,10 @@ class Auditor:
         if abs(delta) <= band + eps:
             return ("increasing" if delta > 0 else "decreasing"), delta, band, True
         return ("increasing" if delta > 0 else "decreasing"), delta, band, False
+
+    def _unambiguous_dir(self, groups, threshold: Optional[float]) -> Optional[str]:
+        observed, _, _, ambiguous = self._trend_dir(groups, threshold)
+        return None if ambiguous else observed
 
     @staticmethod
     def _non_monotonic(groups, tol: float) -> bool:
@@ -987,9 +1170,19 @@ def _opt_nonneg(v: Any, name: str) -> Optional[float]:
     return p[0]
 
 
+def _present(v: Any) -> bool:
+    if v is None:
+        return False
+    if isinstance(v, float) and v != v:
+        return False
+    return not (isinstance(v, str) and v.strip() == "")
+
+
 def _as_list(claims: Any) -> List[Any]:
     if claims is None:
         return []
+    if isinstance(claims, (bytes, bytearray)):
+        raise TypeError("claims must be a list of claims (dicts / Claim / str), not bytes")
     if isinstance(claims, (str, Mapping, Claim)):
         if isinstance(claims, Mapping) and "claims" in claims and isinstance(claims["claims"], list):
             return list(claims["claims"])
@@ -997,4 +1190,7 @@ def _as_list(claims: Any) -> List[Any]:
     to_dict = getattr(claims, "to_dict", None)
     if callable(to_dict) and hasattr(claims, "columns"):
         return list(to_dict(orient="records"))
-    return list(claims)
+    try:
+        return list(claims)
+    except TypeError:
+        raise TypeError(f"claims must be a list of claims, got {type(claims).__name__}") from None
