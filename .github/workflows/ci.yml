@@ -165,7 +165,7 @@ jobs:
         env:
           PIP_CONSTRAINT: requirements/build-constraints.txt
       - run: python -m twine check --strict dist/*
-      - name: Reproducible wheel == Playground bundle (on every OS)
+      - name: Playground bundle has exactly the files of this wheel (on every OS)
         shell: bash
         run: python scripts/check_bundle.py dist/*.whl
       - name: Install wheel in a fresh venv and test outside the source tree

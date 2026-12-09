@@ -21,6 +21,7 @@ Synthetic data only — the page tells visitors not to paste real patient data.
   No web fonts, analytics or cookies.
 * `medtrace_bundle.json` – every file of the released wheel, unchanged, plus the wheel's sha256 (shown on the page).
 * `build_bundle.py` – regenerates the bundle: `python playground/build_bundle.py dist/medtrace-X.Y.Z-py3-none-any.whl`.
+  For a release, use the `medtrace_bundle.json` attached to the GitHub Release: it is built from the published wheel.
 * `record_demo.py` – records `docs/assets/playground-demo.gif` from the real page.
 
 Features: opens on a "find the errors" example (three AI statements, two wrong); several claims at once (one

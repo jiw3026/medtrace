@@ -53,9 +53,11 @@ build, installs from TestPyPI on a clean runner, then creates a **draft** GitHub
 
 ## 4. After PyPI
 
-1. Upload the new `playground/index.html`, `playground/medtrace_bundle.json` (and `README.md` if changed) to the
-   Hugging Face Space; open it and check that the page shows the new version and the same wheel sha256 as
-   `SHA256SUMS`.
+1. Download `medtrace_bundle.json` from the GitHub Release (built by the release workflow from the published wheel)
+   and upload it, with `playground/index.html` (and `README.md` if changed), to the Hugging Face Space. Open the Space
+   and check that it shows the new version and the wheel sha256 listed in the Release's `SHA256SUMS`.
+   (The bundle committed in `playground/` has the same files but may show a different sha256: wheel bytes depend on
+   the zlib build of the machine that built them.)
 2. If the benchmark changed, upload the new data and dataset card to the Hugging Face dataset.
 3. Run `python scripts/check_links.py --online` to confirm GitHub, PyPI, Hugging Face and Colab links resolve.
 

@@ -101,5 +101,12 @@ First public release.
   `.gitattributes` (LF on every OS) so the wheel is reproducible; `scripts/check_bundle.py` proves in CI (all three
   OSes) and in the release workflow that the Playground bundle equals the built wheel.
 - **Changed (Playground):** opens on the "Several claims" example; English/Korean interface switch.
+- **Fixed (first CI run, 2026-12-10):** JSON nesting is now limited to 512 levels by an explicit check before
+  parsing; newer Python 3.14 builds parse 50,000 levels without a RecursionError, which gave a different error
+  message (input was still rejected).
+- **Changed (release):** the wheel's files are reproducible, but its sha256 depends on the zlib build of the Python
+  that built it (developer machine vs CI). `check_bundle.py` therefore requires identical files and only reports a
+  sha256 difference; the release workflow builds `medtrace_bundle.json` from the release wheel itself (same sha256,
+  enforced) and attaches it to the GitHub Release for upload to the Space.
 - **Added:** `README.ko.md`, social preview image, `docs/adoption-metrics.md`; README states the scope (research and
   developer toolkit) and marks MIMIC, Promptfoo CLI, Firefox and WebKit results as pending.
