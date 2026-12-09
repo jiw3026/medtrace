@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -52,7 +52,7 @@ path = "src/medtrace/_version.py"
 packages = ["src/medtrace"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/medtrace", "tests", "docs", "examples", "scripts", "benchmark", "validation", "recipes", "integrations", "notebooks", "README.md", "LICENSE", "CHANGELOG.md",
+include = ["src/medtrace", "tests", "docs", "examples", "scripts", "benchmark", "validation", "recipes", "integrations", "notebooks", "README.md", "README.ko.md", "LICENSE", "CHANGELOG.md",
            "CONTRIBUTING.md", "SECURITY.md", "pyproject.toml"]
 
 [tool.pytest.ini_options]

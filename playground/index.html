@@ -22,6 +22,10 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
 .top{padding:24px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
 .top h1{font-size:clamp(28px,4vw,44px)}
 .top p{margin:0;color:var(--muted);max-width:62ch}
+.lang{display:flex;gap:0;border:1px solid var(--rule)}
+.lang button{font-size:14px;min-height:36px;padding:4px 12px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.start{font-weight:500;margin:0 0 8px}
 .notice{margin:8px max(4vw,16px) 0;padding:10px 14px;border:1px solid var(--rule);background:var(--panel);font-size:14px}
 .notice b{color:var(--brick)}
 .sheet{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding:16px max(4vw,16px) 32px;align-items:start}
@@ -80,31 +84,34 @@ li.res .rule{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 <body>
 <header class="top">
   <h1>MedTrace Playground</h1>
-  <p>Check AI statements against a patient's lab records. The real MedTrace package runs inside your browser; nothing you type is uploaded.</p>
+  <div class="lang" role="group" aria-label="Language / 언어"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ko" aria-pressed="false" lang="ko">한국어</button></div>
+  <p data-t="tagline">Check AI statements against a patient's lab records. The real MedTrace package runs inside your browser; nothing you type is uploaded.</p>
 </header>
-<p class="notice"><b>Synthetic data only.</b> Do not paste real patient information here. To verify real records, install the library and run it on your own machine: <code>pip install medtrace</code> · <a href="https://github.com/jiw3026/medtrace">GitHub</a> · <a href="https://pypi.org/project/medtrace/">PyPI</a> · <a href="https://huggingface.co/datasets/jiw3026/MedTrace-Bench">Benchmark</a></p>
+<p class="notice"><span data-t="notice" data-html="1"><b>Synthetic data only.</b> Do not paste real patient information here. To verify real records, install the library and run it on your own machine:</span> <code>pip install medtrace</code> · <a href="https://github.com/jiw3026/medtrace">GitHub</a> · <a href="https://pypi.org/project/medtrace/">PyPI</a> · <a href="https://huggingface.co/datasets/jiw3026/MedTrace-Bench">Benchmark</a></p>
 
 <main class="sheet">
   <section class="panel" aria-labelledby="rec-h">
-    <h2 id="rec-h">Patient record <span id="pid" class="tag">P001</span></h2>
+    <h2 id="rec-h"><span data-t="record">Patient record</span> <span id="pid" class="tag">P001</span></h2>
     <div class="scroll"><table id="rtable"><thead><tr><th>Test</th><th>Value</th><th>Unit</th><th>Measured</th><th>Reported</th><th>Patient</th></tr></thead><tbody></tbody></table></div>
-    <p class="hint">Highlighted rows decided the selected verdict. Grey rows belong to another patient. Times are UTC (month-day hour:minute).</p>
-    <details><summary>Edit records (JSON, synthetic only)</summary><textarea id="records" spellcheck="false" aria-label="Records JSON"></textarea></details>
+    <p class="hint" data-t="hint">Highlighted rows decided the selected verdict. Grey rows belong to another patient. Times are UTC (month-day hour:minute).</p>
+    <details><summary data-t="editrec">Edit records (JSON, synthetic only)</summary><textarea id="records" spellcheck="false" aria-label="Records JSON"></textarea></details>
   </section>
 
   <section aria-labelledby="claim-h">
     <div class="panel">
-      <h2 id="claim-h">AI statements</h2>
+      <h2 id="claim-h" data-t="statements">AI statements</h2>
+      <p class="start" data-t="start">Start here: an AI summary made three statements about this patient. Which ones are wrong?</p>
       <div class="ex" id="examples" role="group" aria-label="Examples"></div>
-      <label for="claim">Claims — one sentence per line, or structured JSON</label>
+      <label for="claim" data-t="claimlabel">Claims — one sentence per line, or structured JSON</label>
+      <p class="hint" id="kohint" data-t="kohint" hidden></p>
       <textarea id="claim" spellcheck="false"></textarea>
       <div class="row">
-        <div><label for="asof">Answer time (as_of, UTC)</label><input id="asof"></div>
-        <div><label for="policy">Missing report time (default: strict)</label><select id="policy"><option value="strict">strict: never assume</option><option value="assume">assume = measured time (flagged)</option></select></div>
+        <div><label for="asof" data-t="asof">Answer time (as_of, UTC)</label><input id="asof"></div>
+        <div><label for="policy" data-t="policy">Missing report time (default: strict)</label><select id="policy"><option value="strict" data-t="strict">strict: never assume</option><option value="assume" data-t="assume">assume = measured time (flagged)</option></select></div>
       </div>
       <div class="actions">
         <button class="run" id="run" type="button" disabled>Loading the MedTrace engine…</button>
-        <button class="btn" id="reset" type="button">Reset</button>
+        <button class="btn" id="reset" type="button" data-t="reset">Reset</button>
       </div>
       <p class="muted" id="loadmsg" role="status">Python and the medtrace wheel are being loaded into your browser (first visit downloads about 13 MB of Python runtime from cdn.jsdelivr.net).</p>
       <p class="msg" id="msg" role="alert"></p>
@@ -113,18 +120,18 @@ li.res .rule{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
     <div id="out" aria-live="polite">
       <div class="sum"><h2 id="sumh">Results</h2><span class="muted" id="sumc">Choose an example or write a claim, then verify.</span></div>
       <ol id="results"></ol>
-      <details id="dsel"><summary>Rules applied to the selected claim</summary><ol class="checks" id="checks"></ol><p class="muted" id="excluded"></p></details>
+      <details id="dsel"><summary data-t="rules">Rules applied to the selected claim</summary><ol class="checks" id="checks"></ol><p class="muted" id="excluded"></p></details>
       <div class="tools">
-        <button class="btn" id="dljson" type="button" disabled>Download JSON report</button>
-        <button class="btn" id="dlhtml" type="button" disabled>Download HTML report</button>
-        <button class="btn" id="copy" type="button" disabled>Copy Python code</button>
+        <button class="btn" id="dljson" type="button" disabled data-t="dljson">Download JSON report</button>
+        <button class="btn" id="dlhtml" type="button" disabled data-t="dlhtml">Download HTML report</button>
+        <button class="btn" id="copy" type="button" disabled data-t="copy">Copy Python code</button>
       </div>
-      <details id="dcode"><summary>Run this check on your own machine</summary><textarea id="code" spellcheck="false" readonly aria-label="Python code that reproduces these results"></textarea></details>
+      <details id="dcode"><summary data-t="runlocal">Run this check on your own machine</summary><textarea id="code" spellcheck="false" readonly aria-label="Python code that reproduces these results"></textarea></details>
     </div>
   </section>
 </main>
 
-<p class="foot">MedTrace checks whether a statement is consistent with the supplied records. It does not judge clinical correctness or patient safety. Statuses: SUPPORTED, CONTRADICTED, INSUFFICIENT_EVIDENCE (absence of evidence is never treated as false), CONFLICTING_EVIDENCE, NOT_VERIFIABLE. Example data are synthetic. This page downloads only the Python runtime (Pyodide, from cdn.jsdelivr.net) and the medtrace wheel bundle; your input stays in this tab.</p>
+<p class="foot" data-t="foot">MedTrace checks whether a statement is consistent with the supplied records. It does not judge clinical correctness or patient safety. Statuses: SUPPORTED, CONTRADICTED, INSUFFICIENT_EVIDENCE (absence of evidence is never treated as false), CONFLICTING_EVIDENCE, NOT_VERIFIABLE. Example data are synthetic. This page downloads only the Python runtime (Pyodide, from cdn.jsdelivr.net) and the medtrace wheel bundle; your input stays in this tab.</p>
 
 <script>
 {
@@ -146,27 +153,83 @@ const RECORDS = [
 ];
 const DEFAULTS = {asof: "2026-01-01T12:00:00Z", policy: "strict"};
 const EX = [
-  ["Correct", "Potassium is 5.8 mmol/L"],
-  ["Wrong number", "Potassium is 8.5 mmol/L"],
-  ["Converted unit", "Glucose is 5.5 mmol/L"],
-  ["Wrong unit", "Glucose is 99 mmol/L"],
-  ["Future leakage", "Lactate is 2.4 mmol/L"],
-  ["Outdated value", "Creatinine is 1.1 mg/dL"],
-  ["Other patient's value", "Potassium is 3.2 mmol/L"],
-  ["Records disagree", "Sodium is 138 mmol/L"],
-  ["Trend", "Creatinine increased"],
-  ["Report time missing", "Hemoglobin is 9.8 g/dL"],
-  ["Missing evidence", "Albumin is 3.1 g/dL"],
-  ["Hedged statement", "Potassium might be high"],
-  ["Several claims", "Potassium is 5.8 mmol/L\nGlucose is 99 mmol/L\nLactate is 2.4 mmol/L"]
+  ["Several claims", "Potassium is 5.8 mmol/L\nGlucose is 99 mmol/L\nLactate is 2.4 mmol/L", "여러 주장"],
+  ["Correct", "Potassium is 5.8 mmol/L", "정확한 값"],
+  ["Wrong number", "Potassium is 8.5 mmol/L", "틀린 수치"],
+  ["Converted unit", "Glucose is 5.5 mmol/L", "단위 환산"],
+  ["Wrong unit", "Glucose is 99 mmol/L", "틀린 단위"],
+  ["Future leakage", "Lactate is 2.4 mmol/L", "미래 정보 사용"],
+  ["Outdated value", "Creatinine is 1.1 mg/dL", "지난 값"],
+  ["Other patient's value", "Potassium is 3.2 mmol/L", "다른 환자의 값"],
+  ["Records disagree", "Sodium is 138 mmol/L", "기록 불일치"],
+  ["Trend", "Creatinine increased", "추세"],
+  ["Report time missing", "Hemoglobin is 9.8 g/dL", "보고 시각 없음"],
+  ["Missing evidence", "Albumin is 3.1 g/dL", "근거 없음"],
+  ["Hedged statement", "Potassium might be high", "모호한 문장"]
 ];
 const COL = {SUPPORTED: "var(--ok)", CONTRADICTED: "var(--brick)", INSUFFICIENT_EVIDENCE: "var(--warn)", CONFLICTING_EVIDENCE: "var(--conf)", NOT_VERIFIABLE: "var(--nv)"};
 const ORDER = ["SUPPORTED", "CONTRADICTED", "INSUFFICIENT_EVIDENCE", "CONFLICTING_EVIDENCE", "NOT_VERIFIABLE"];
+const STR = {
+  en: {
+    tagline: "Check AI statements against a patient's lab records. The real MedTrace package runs inside your browser; nothing you type is uploaded.",
+    notice: "<b>Synthetic data only.</b> Do not paste real patient information here. To verify real records, install the library and run it on your own machine:",
+    record: "Patient record", hint: "Highlighted rows decided the selected verdict. Grey rows belong to another patient. Times are UTC (month-day hour:minute).",
+    editrec: "Edit records (JSON, synthetic only)", statements: "AI statements",
+    start: "Start here: an AI summary made three statements about this patient. Which ones are wrong?",
+    claimlabel: "Claims — one sentence per line, or structured JSON", kohint: "",
+    asof: "Answer time (as_of, UTC)", policy: "Missing report time (default: strict)",
+    strict: "strict: never assume", assume: "assume = measured time (flagged)", reset: "Reset",
+    rules: "Rules applied to the selected claim", dljson: "Download JSON report", dlhtml: "Download HTML report",
+    copy: "Copy Python code", runlocal: "Run this check on your own machine",
+    foot: "MedTrace checks whether a statement is consistent with the supplied records. It does not judge clinical correctness or patient safety. Statuses: SUPPORTED, CONTRADICTED, INSUFFICIENT_EVIDENCE (absence of evidence is never treated as false), CONFLICTING_EVIDENCE, NOT_VERIFIABLE. Example data are synthetic. This page downloads only the Python runtime (Pyodide, from cdn.jsdelivr.net) and the medtrace wheel bundle; your input stays in this tab.",
+    results: "Results", noresults: "No results", idle: "Choose an example or write a claim, then verify.", fix: "Fix the input above and verify again.",
+    checked: n => `${n} claim${n === 1 ? "" : "s"} checked`, count: (n, st) => `${n} ${words(st).toLowerCase()}`,
+    excluded: "Excluded records: ", none: "none.", deciding: "Deciding rule: ",
+    recEmpty: "Records are empty. Paste a JSON array of records or press Reset.", recJson: "Records JSON is invalid: ",
+    recArray: "Records must be a JSON array of objects.", claimEmpty: "Enter at least one claim (one sentence per line, or JSON).",
+    claimJson: "Claim JSON is invalid: ", claimList: "The claim list is empty.", claimObj: "Each claim must be a JSON object.",
+    engine: "Engine error: ", stale: "Inputs changed — press Verify to update the results.",
+    copied: "Python code copied. Run it after `pip install medtrace`.", clip: "Clipboard access was blocked — the code is selected below; press Ctrl+C (⌘C).",
+    loading: "Python and the medtrace wheel are being loaded into your browser (first visit downloads about 13 MB of Python runtime from cdn.jsdelivr.net).",
+    installing: "Installing medtrace…", loadingBtn: "Loading the MedTrace engine…", verify: "Verify", unavailable: "Engine unavailable",
+    running: (v, w, h) => `medtrace ${v} is running locally in this page (Pyodide). Wheel ${w}, sha256 ${h}…`,
+    failed: why => `Could not start the engine: ${why} The Python runtime is downloaded from cdn.jsdelivr.net; a firewall, an ad blocker or being offline can stop it. The library itself works fully offline: pip install medtrace.`
+  },
+  ko: {
+    tagline: "AI가 말한 내용을 환자의 검사 기록과 대조합니다. 실제 MedTrace 패키지가 브라우저 안에서 실행되며, 입력한 내용은 어디에도 업로드되지 않습니다.",
+    notice: "<b>합성 데이터 전용입니다.</b> 실제 환자 정보를 입력하지 마세요. 실제 기록을 검증하려면 라이브러리를 설치해 본인 컴퓨터에서 실행하세요:",
+    record: "환자 기록", hint: "강조된 행이 선택한 판정의 근거입니다. 회색 행은 다른 환자의 기록입니다. 시각은 UTC(월-일 시:분)입니다.",
+    editrec: "기록 편집 (JSON, 합성 데이터만)", statements: "AI의 진술",
+    start: "여기서 시작하세요: AI 요약이 이 환자에 대해 세 가지를 말했습니다. 어느 것이 틀렸을까요?",
+    claimlabel: "검증할 주장 — 한 줄에 한 문장, 또는 구조화된 JSON",
+    kohint: "한국어는 화면 안내만 지원합니다. 검증할 문장은 영어 또는 JSON으로 입력하세요 (한국어 문장은 아직 해석하지 않으며 NOT_VERIFIABLE로 처리됩니다).",
+    asof: "답변 시점 (as_of, UTC)", policy: "보고 시각이 없는 기록 (기본값: strict)",
+    strict: "strict: 추정하지 않음", assume: "assume: 측정 시각으로 추정 (표시됨)", reset: "초기화",
+    rules: "선택한 주장에 적용된 규칙", dljson: "JSON 보고서 다운로드", dlhtml: "HTML 보고서 다운로드",
+    copy: "Python 코드 복사", runlocal: "내 컴퓨터에서 같은 검증 실행하기",
+    foot: "MedTrace는 진술이 주어진 기록과 일치하는지만 확인하며, 임상적 정확성이나 환자 안전을 판단하지 않습니다. 판정: SUPPORTED, CONTRADICTED, INSUFFICIENT_EVIDENCE(근거가 없다는 것을 거짓으로 취급하지 않음), CONFLICTING_EVIDENCE, NOT_VERIFIABLE. 예시 데이터는 합성 데이터입니다. 이 페이지는 Python 런타임(Pyodide, cdn.jsdelivr.net)과 medtrace wheel만 내려받으며, 입력 내용은 이 탭 밖으로 나가지 않습니다.",
+    results: "결과", noresults: "결과 없음", idle: "예시를 고르거나 주장을 입력한 뒤 검증하세요.", fix: "위 입력을 고친 뒤 다시 검증하세요.",
+    checked: n => `주장 ${n}개 검증`, count: (n, st) => `${st} ${n}`,
+    excluded: "제외된 기록: ", none: "없음.", deciding: "결정 규칙: ",
+    recEmpty: "기록이 비어 있습니다. 기록의 JSON 배열을 붙여 넣거나 초기화를 누르세요.", recJson: "기록 JSON 형식이 잘못되었습니다: ",
+    recArray: "기록은 객체로 이루어진 JSON 배열이어야 합니다.", claimEmpty: "주장을 하나 이상 입력하세요 (한 줄에 한 문장, 또는 JSON).",
+    claimJson: "주장 JSON 형식이 잘못되었습니다: ", claimList: "주장 목록이 비어 있습니다.", claimObj: "각 주장은 JSON 객체여야 합니다.",
+    engine: "엔진 오류: ", stale: "입력이 바뀌었습니다 — 검증을 눌러 결과를 갱신하세요.",
+    copied: "Python 코드를 복사했습니다. `pip install medtrace` 후 실행하세요.", clip: "클립보드 접근이 막혔습니다 — 아래 코드가 선택되어 있으니 Ctrl+C(⌘C)를 누르세요.",
+    loading: "Python과 medtrace wheel을 브라우저에 불러오는 중입니다 (첫 방문 시 cdn.jsdelivr.net에서 약 13 MB의 Python 런타임을 내려받습니다).",
+    installing: "medtrace 설치 중…", loadingBtn: "MedTrace 엔진 불러오는 중…", verify: "검증", unavailable: "엔진을 사용할 수 없음",
+    running: (v, w, h) => `medtrace ${v}가 이 페이지에서 로컬로 실행 중입니다 (Pyodide). Wheel ${w}, sha256 ${h}…`,
+    failed: why => `엔진을 시작하지 못했습니다: ${why} Python 런타임은 cdn.jsdelivr.net에서 내려받습니다. 방화벽, 광고 차단기 또는 오프라인 상태가 원인일 수 있습니다. 라이브러리 자체는 완전히 오프라인으로 동작합니다: pip install medtrace.`
+  }
+};
+let lang = "en";
+const T = (k, ...a) => { const v = STR[lang][k] ?? STR.en[k]; return typeof v === "function" ? v(...a) : v; };
+class UErr extends Error { constructor(key, detail = "") { super(STR.en[key] + detail); this.key = key; this.detail = detail; } }
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const hm = s => typeof s === "string" && s.length >= 16 ? s.replace("T", " ").slice(5, 16) : (s ? String(s) : "—");
 const words = s => s.replaceAll("_", " ");
-let py = null, last = null, sel = 0, used = new Set();
+let py = null, last = null, sel = 0, used = new Set(), lastClaims = [], msgState = null, loadState = ["loading"], runState = "loadingBtn";
 window.MT = {ready: false, runs: 0};
 
 function setExample(i) {
@@ -178,26 +241,26 @@ function resetAll() {
   $("asof").value = DEFAULTS.asof;
   $("policy").value = DEFAULTS.policy;
   setExample(0);
-  clearResults("");
+  clearResults(null);
   if (py) verify();
 }
 function parseRecords() {
   const t = $("records").value.trim();
-  if (!t) throw new Error("Records are empty. Paste a JSON array of records or press Reset.");
+  if (!t) throw new UErr("recEmpty");
   let r;
-  try { r = JSON.parse(t); } catch (e) { throw new Error("Records JSON is invalid: " + e.message); }
-  if (!Array.isArray(r)) throw new Error("Records must be a JSON array of objects.");
+  try { r = JSON.parse(t); } catch (e) { throw new UErr("recJson", e.message); }
+  if (!Array.isArray(r)) throw new UErr("recArray");
   return r;
 }
 function parseClaims() {
   const text = $("claim").value.trim();
-  if (!text) throw new Error("Enter at least one claim (one sentence per line, or JSON).");
+  if (!text) throw new UErr("claimEmpty");
   if (text.startsWith("{") || text.startsWith("[")) {
     let j;
-    try { j = JSON.parse(text); } catch (e) { throw new Error("Claim JSON is invalid: " + e.message); }
+    try { j = JSON.parse(text); } catch (e) { throw new UErr("claimJson", e.message); }
     const list = Array.isArray(j) ? j : (j && Array.isArray(j.claims) ? j.claims : [j]);
-    if (!list.length) throw new Error("The claim list is empty.");
-    if (!list.every(c => c && typeof c === "object" && !Array.isArray(c))) throw new Error("Each claim must be a JSON object.");
+    if (!list.length) throw new UErr("claimList");
+    if (!list.every(c => c && typeof c === "object" && !Array.isArray(c))) throw new UErr("claimObj");
     return list;
   }
   const lines = text.split("\n").map(s => s.trim()).filter(Boolean);
@@ -206,7 +269,7 @@ function parseClaims() {
 function drawTable() {
   const tb = $("rtable").tBodies[0];
   let rs;
-  try { rs = parseRecords(); } catch (e) { tb.innerHTML = `<tr><td colspan="6">${esc(e.message)}</td></tr>`; return; }
+  try { rs = parseRecords(); } catch (e) { tb.innerHTML = `<tr><td colspan="6">${esc(e.key ? T(e.key) + e.detail : e.message)}</td></tr>`; return; }
   tb.innerHTML = rs.map(r => {
     const x = r && typeof r === "object" ? r : {};
     const cls = [used.has(String(x.record_id)) ? "used" : "", x.patient_id !== "P001" ? "other" : ""].join(" ");
@@ -214,14 +277,21 @@ function drawTable() {
     return `<tr class="${cls}" data-id="${esc(x.record_id)}"><td>${esc(x.concept)}${src}</td><td class="n">${esc(x.value)}</td><td>${esc(x.unit)}</td><td class="t">${esc(hm(x.measured_at))}</td><td class="t">${esc(hm(x.available_at))}</td><td>${esc(x.patient_id)}</td></tr>`;
   }).join("");
 }
+function setMsg(key, detail = "", isError = false) {
+  msgState = key ? [key, detail, isError] : null;
+  $("msg").textContent = key ? (key === "raw" ? detail : T(key) + detail) : "";
+  $("msg").className = isError ? "msg err" : "msg";
+}
+function setLoad(key, ...args) { loadState = [key, ...args]; $("loadmsg").textContent = T(key, ...args); }
+function setRun(key) { runState = key; $("run").textContent = T(key); }
 function setTools(on) { for (const id of ["dljson", "dlhtml", "copy"]) $(id).disabled = !on; }
-function clearResults(message, isError = false) {
+function clearResults(msgKey, isError = false, detail = "") {
   last = null; sel = 0; used = new Set();
   $("results").innerHTML = ""; $("checks").innerHTML = ""; $("excluded").textContent = "";
-  $("sumh").textContent = isError ? "No results" : "Results";
-  $("sumc").textContent = isError ? "Fix the input above and verify again." : "Choose an example or write a claim, then verify.";
+  $("sumh").textContent = T(isError ? "noresults" : "results");
+  $("sumc").textContent = T(isError ? "fix" : "idle");
   $("code").value = ""; $("out").classList.remove("stale");
-  $("msg").textContent = message; $("msg").className = isError ? "msg err" : "msg";
+  setMsg(msgKey, detail, isError);
   setTools(false); drawTable();
 }
 function claimLabel(r, input) {
@@ -238,19 +308,20 @@ function select(i) {
   for (const li of $("results").children) li.setAttribute("aria-selected", String(+li.dataset.i === i));
   $("checks").innerHTML = r.checks.map(c => `<li class="${c.outcome === "fail" ? "fail" : ""}"><b>${esc(c.rule)}</b> — ${esc(c.outcome)}: ${esc(c.message)}</li>`).join("");
   const ex = Object.entries(r.excluded || {});
-  $("excluded").textContent = "Excluded records: " + (ex.length ? ex.map(([k, v]) => `${k}: ${v.record_ids.join(", ")}`).join("; ") : "none.");
+  $("excluded").textContent = T("excluded") + (ex.length ? ex.map(([k, v]) => `${k}: ${v.record_ids.join(", ")}`).join("; ") : T("none"));
   drawTable();
 }
 function show(out, claims) {
   last = out;
   const res = out.report.results;
   const counts = out.report.counts;
-  $("sumh").textContent = `${res.length} claim${res.length === 1 ? "" : "s"} checked`;
-  $("sumc").textContent = ORDER.filter(s => counts[s]).map(s => `${counts[s]} ${words(s).toLowerCase()}`).join(" · ");
-  $("results").innerHTML = res.map((r, i) => `<li class="res" tabindex="0" data-i="${i}" data-status="${esc(r.status)}" style="--sc:${COL[r.status] || "var(--nv)"}"><div class="st">${esc(words(r.status))}</div><div class="cl">${esc(claimLabel(r, claims[i]))}</div><div class="why">${esc(r.reason)}</div><div class="rule">Deciding rule: ${esc(r.rule)}</div>${r.flags.length ? `<div class="flags">${r.flags.map(f => `<span class="tag">${esc(f)}</span>`).join("")}</div>` : ""}</li>`).join("");
+  lastClaims = claims;
+  $("sumh").textContent = T("checked", res.length);
+  $("sumc").textContent = ORDER.filter(s => counts[s]).map(s => T("count", counts[s], s)).join(" · ");
+  $("results").innerHTML = res.map((r, i) => `<li class="res" tabindex="0" data-i="${i}" data-status="${esc(r.status)}" style="--sc:${COL[r.status] || "var(--nv)"}"><div class="st">${esc(words(r.status))}</div><div class="cl">${esc(claimLabel(r, claims[i]))}</div><div class="why">${esc(r.reason)}</div><div class="rule">${esc(T("deciding"))}${esc(r.rule)}</div>${r.flags.length ? `<div class="flags">${r.flags.map(f => `<span class="tag">${esc(f)}</span>`).join("")}</div>` : ""}</li>`).join("");
   $("code").value = out.code;
   $("out").classList.remove("stale");
-  $("msg").textContent = ""; $("msg").className = "msg";
+  setMsg(null);
   setTools(true);
   select(0);
 }
@@ -258,19 +329,19 @@ function verify() {
   if (!py) return;
   window.MT.runs++;
   let claims, rs;
-  try { rs = parseRecords(); claims = parseClaims(); } catch (e) { clearResults(e.message, true); return; }
+  try { rs = parseRecords(); claims = parseClaims(); } catch (e) { e.key ? clearResults(e.key, true, e.detail) : clearResults("raw", true, e.message); return; }
   const payload = JSON.stringify({claims, records: rs, patient_id: "P001", as_of: $("asof").value.trim() || null, policy: $("policy").value});
   let out;
   try { out = JSON.parse(py.globals.get("run_payload")(payload)); }
-  catch (e) { clearResults("Engine error: " + e.message, true); return; }
-  if (out.error) { clearResults(out.error, true); return; }
+  catch (e) { clearResults("engine", true, e.message); return; }
+  if (out.error) { clearResults("engine", true, out.error); return; }
   out.report = JSON.parse(out.json);
   show(out, claims);
 }
 function markStale() {
   if (!last) return;
   $("out").classList.add("stale"); setTools(false);
-  $("msg").textContent = "Inputs changed — press Verify to update the results."; $("msg").className = "msg";
+  setMsg("stale");
 }
 function download(name, type, text) {
   const url = URL.createObjectURL(new Blob([text], {type}));
@@ -282,15 +353,37 @@ async function copyCode() {
   if (!last) return;
   try {
     await navigator.clipboard.writeText(last.code);
-    $("msg").textContent = "Python code copied. Run it after `pip install medtrace`.";
+    setMsg("copied");
   } catch (e) {
     $("dcode").open = true; $("code").focus(); $("code").select();
-    $("msg").textContent = "Clipboard access was blocked — the code is selected below; press Ctrl+C (⌘C).";
+    setMsg("clip");
   }
-  $("msg").className = "msg";
 }
 
-$("examples").innerHTML = EX.map((e, i) => `<button type="button" data-i="${i}" aria-pressed="false">${esc(e[0])}</button>`).join("");
+function drawExamples() {
+  const pressed = [...$("examples").children].findIndex(x => x.getAttribute("aria-pressed") === "true");
+  $("examples").innerHTML = EX.map((e, i) => `<button type="button" data-i="${i}" aria-pressed="${i === pressed}">${esc(lang === "ko" ? e[2] : e[0])}</button>`).join("");
+}
+function setLang(l) {
+  lang = l === "ko" ? "ko" : "en";
+  document.documentElement.lang = lang;
+  try { localStorage.setItem("medtrace-lang", lang); } catch (e) {}
+  for (const b of document.querySelectorAll(".lang button")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+  for (const el of document.querySelectorAll("[data-t]")) {
+    const v = T(el.dataset.t);
+    if (el.dataset.html) el.innerHTML = v; else el.textContent = v;
+  }
+  $("kohint").hidden = lang !== "ko";
+  drawExamples();
+  $("loadmsg").textContent = T(...loadState);
+  $("run").textContent = T(runState);
+  if (last) { const keep = sel, stale = $("out").classList.contains("stale"); show(last, lastClaims); select(keep); if (stale) markStale(); }
+  else { $("sumh").textContent = T(msgState && msgState[2] ? "noresults" : "results"); $("sumc").textContent = T(msgState && msgState[2] ? "fix" : "idle"); }
+  if (msgState) setMsg(...msgState);
+  drawTable();
+}
+document.querySelector(".lang").addEventListener("click", e => { const b = e.target.closest("button[data-lang]"); if (b) setLang(b.dataset.lang); });
+drawExamples();
 $("examples").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   setExample(+b.dataset.i);
@@ -309,6 +402,12 @@ $("records").addEventListener("input", () => { markStale(); drawTable(); });
 $("dljson").addEventListener("click", () => last && download("medtrace-report.json", "application/json", last.json));
 $("dlhtml").addEventListener("click", () => last && download("medtrace-report.html", "text/html", last.html));
 $("copy").addEventListener("click", copyCode);
+{
+  let pref = null;
+  try { pref = new URLSearchParams(location.search).get("lang") || localStorage.getItem("medtrace-lang"); } catch (e) {}
+  if (!pref) pref = (navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "en";
+  setLang(pref);
+}
 resetAll();
 
 const PY_SETUP = `
@@ -338,8 +437,8 @@ def run_payload(payload):
 `;
 
 function fail(why) {
-  $("loadmsg").textContent = `Could not start the engine: ${why} The Python runtime is downloaded from cdn.jsdelivr.net; a firewall, an ad blocker or being offline can stop it. The library itself works fully offline: pip install medtrace.`;
-  $("run").textContent = "Engine unavailable";
+  setLoad("failed", why);
+  setRun("unavailable");
   $("run").disabled = true;
 }
 function loadScript(src) {
@@ -355,7 +454,7 @@ async function boot() {
     await Promise.race([(async () => {
       await loadScript(PYODIDE + "pyodide.js");
       const pyo = await loadPyodide({indexURL: PYODIDE});
-      $("loadmsg").textContent = "Installing medtrace…";
+      setLoad("installing");
       const resp = await fetch(BUNDLE);
       if (!resp.ok) throw new Error("the medtrace bundle could not be downloaded (HTTP " + resp.status + ").");
       const bundle = await resp.json();
@@ -371,8 +470,8 @@ async function boot() {
       py = pyo;
       window.MT.version = v; window.MT.sha256 = bundle.sha256; window.MT.wheel = bundle.wheel;
       $("run").disabled = false;
-      $("run").textContent = "Verify";
-      $("loadmsg").textContent = `medtrace ${v} is running locally in this page (Pyodide). Wheel ${bundle.wheel}, sha256 ${bundle.sha256.slice(0, 16)}…`;
+      setRun("verify");
+      setLoad("running", v, bundle.wheel, bundle.sha256.slice(0, 16));
     })(), timer]);
   } catch (e) {
     py = null;

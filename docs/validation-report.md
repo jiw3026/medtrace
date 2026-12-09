@@ -14,8 +14,8 @@ unless the row says **not run**. Synthetic and real-data results are reported se
 | 5 | MIMIC-layout fixture | synthetic file in the MIMIC-IV `labevents` layout | 900/900 agree with an independent reference; found and fixed 5 unrecognised MIMIC spellings | the MIMIC pipeline (loading, mapping, label/unit spellings) works end to end | anything about real patients |
 | 6 | **MIMIC-IV Clinical Database Demo v2.2** | real, de-identified (100 patients) | **not run** — PhysioNet was unreachable from the build environment | — | — |
 | 7 | LLM output audit | 20 synthetic patients, real LLM answers, LLM claim extraction | 0 false support among 102 independently re-checked value claims; 3 false alarms (trend over a sub-interval) | the end-to-end pipeline on realistic AI text | performance on other models, prompts or specialties |
-| 8 | Playground in a browser | synthetic | 34/34 browser tests pass in Chromium (desktop + 375/320 px phones); every example agrees with CPython | the published page runs the released wheel correctly | Firefox/WebKit (run in CI only) and real phones |
-| 9 | Promptfoo CLI / DeepEval | synthetic | DeepEval: run locally. Promptfoo: assertion function tested directly; **real CLI runs only in CI** (`integrations` job) | the adapters return the expected pass/fail | — |
+| 8 | Playground in a browser | synthetic | 36/36 browser tests pass in Chromium (desktop + 375/320 px phones, EN/KO); every example agrees with CPython | the published page runs the released wheel correctly | **Firefox/WebKit: not run yet** (CI); real phones |
+| 9 | Promptfoo CLI / DeepEval | synthetic | DeepEval: run locally. Promptfoo: assertion function tested directly; **CLI run: not run yet** (configured in CI `integrations` job) | the adapters return the expected pass/fail | — |
 
 ## 2. Benchmark (MedTrace-Bench v0.1)
 

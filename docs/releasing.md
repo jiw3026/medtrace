@@ -19,10 +19,11 @@ publishing the draft GitHub Release **and** approving the `pypi` environment.
 2. Bump the version in `src/medtrace/_version.py` (semantic versioning: a change of any verdict for the same input
    is at least a minor version and must be listed under "Changed verdicts" in the CHANGELOG).
 3. Update `CHANGELOG.md` and add `docs/release-notes-X.Y.Z.md` (what changed, what was run, known limitations).
-4. Rebuild the Playground bundle from the new wheel and run the browser tests:
+4. Rebuild the Playground bundle from the new wheel and run the browser tests. Build with the pinned toolchain so
+   the wheel is reproducible (CI rebuilds it and `scripts/check_bundle.py` must match):
 
    ```bash
-   python -m build
+   PIP_CONSTRAINT=requirements/build-constraints.txt python -m build
    python playground/build_bundle.py dist/medtrace-X.Y.Z-py3-none-any.whl
    python -m pytest tests_browser            # needs: pip install playwright && python -m playwright install
    ```

@@ -69,7 +69,8 @@ def test_boot_version_bundle_and_network(page):
     assert net.external == [], f"unexpected third-party requests: {net.external}"
     assert net.cdn and all(u.startswith("https://cdn.jsdelivr.net/pyodide/v0.27.2/full/") for u in net.cdn)
     assert not [m for m in page.medtrace_console if "Content Security Policy" in m or m.startswith("pageerror")]
-    assert statuses(page) == ["SUPPORTED"]  # default example runs on load
+    assert statuses(page) == ["SUPPORTED", "CONTRADICTED", "CONTRADICTED"]  # default: the "find the errors" example
+    assert page.get_attribute("#examples button[data-i='0']", "aria-pressed") == "true"
 
 
 def test_bundle_matches_the_built_wheel():
@@ -166,11 +167,11 @@ def test_editing_marks_results_stale_and_reset_restores(page):
     before = page.evaluate("window.MT.runs")
     page.click("#reset")
     page.wait_for_function(f"() => window.MT.runs > {before}")
-    assert page.input_value("#claim") == "Potassium is 5.8 mmol/L"
+    assert page.input_value("#claim") == "Potassium is 5.8 mmol/L\nGlucose is 99 mmol/L\nLactate is 2.4 mmol/L"
     assert page.input_value("#policy") == "strict"
     assert page.input_value("#asof") == "2026-01-01T12:00:00Z"
     assert len(json.loads(page.input_value("#records"))) == 10
-    assert statuses(page) == ["SUPPORTED"]
+    assert statuses(page) == ["SUPPORTED", "CONTRADICTED", "CONTRADICTED"]
 
 
 def test_downloads(page, tmp_path):
@@ -251,4 +252,45 @@ def test_mobile_layout(browser, site_url, vw, vh, tmp_path):
     out = ROOT / "tests_browser" / "screenshots"
     out.mkdir(exist_ok=True)
     pg.screenshot(path=str(out / f"mobile-{browser.medtrace_name}-{vw}.png"), full_page=True)
+    pg.context.close()
+
+
+def test_korean_ui_switch_keeps_engine_output(page):
+    click_example(page, "Several claims")
+    before = statuses(page)
+    page.click(".lang button[data-lang='ko']")
+    assert page.evaluate("document.documentElement.lang") == "ko"
+    assert page.text_content("#claim-h") == "AI의 진술"
+    assert page.text_content("#reset") == "초기화" and page.text_content("#run") == "검증"
+    assert page.text_content("#sumh") == "주장 3개 검증"
+    assert page.text_content("#sumc") == "SUPPORTED 1 · CONTRADICTED 2"
+    assert page.is_visible("#kohint") and "영어 또는 JSON" in page.text_content("#kohint")
+    assert statuses(page) == before, "statuses must not depend on the UI language"
+    assert page.get_attribute("#examples button[data-i='0']", "aria-pressed") == "true"
+    assert page.text_content("#examples button[data-i='0']") == "여러 주장"
+    page.fill("#claim", "")
+    run(page)
+    assert "주장을 하나 이상 입력하세요" in page.text_content("#msg")
+    page.fill("#claim", "칼륨은 5.8 mmol/L입니다")
+    run(page)
+    assert statuses(page) == ["NOT_VERIFIABLE"] == cpython(payload(page)), "Korean sentences are not parsed and never count as verified"
+    page.fill("#claim", "Potassium is 4.1 mmol/L")
+    page.click(".lang button[data-lang='en']")
+    assert "press Verify" in page.text_content("#msg") and page.is_disabled("#dljson"), "switching language must keep stale state"
+    assert page.text_content("#claim-h") == "AI statements" and page.is_hidden("#kohint")
+
+
+def test_language_choice_persists_and_follows_browser_locale(browser, site_url):
+    pg = open_page(browser, site_url, locale="ko-KR")
+    wait_ready(pg)
+    assert pg.evaluate("document.documentElement.lang") == "ko"
+    assert pg.text_content("#run") == "검증"
+    assert "로컬로 실행 중" in pg.text_content("#loadmsg")
+    pg.click(".lang button[data-lang='en']")
+    pg.reload()
+    wait_ready(pg)
+    assert pg.evaluate("document.documentElement.lang") == "en"
+    pg.goto(pg.url.split("?")[0] + "?lang=ko")
+    wait_ready(pg)
+    assert pg.text_content("#claim-h") == "AI의 진술"
     pg.context.close()

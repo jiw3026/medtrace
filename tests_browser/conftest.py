@@ -7,6 +7,7 @@ Env:
                         run without internet. `npm pack pyodide@0.27.2` gives these files under package/.
   MEDTRACE_BROWSERS     comma list of chromium,firefox,webkit (default: all three; unavailable ones are skipped).
   MEDTRACE_CHROME       path to a Chrome/Chromium binary to use instead of Playwright's bundled Chromium.
+  MEDTRACE_REQUIRE_BROWSERS=1  fail (instead of skip) when a requested browser cannot start - set in CI.
 """
 import functools
 import http.server
@@ -59,7 +60,10 @@ def browser(request, playwright_obj):
     try:
         b = _launch(playwright_obj, request.param)
     except Exception as exc:  # browser binary not installed in this environment
-        pytest.skip(f"{request.param} not available: {str(exc).splitlines()[0][:160]}")
+        msg = f"{request.param} not available: {str(exc).splitlines()[0][:160]}"
+        if os.environ.get("MEDTRACE_REQUIRE_BROWSERS") == "1":
+            pytest.fail(msg + " (MEDTRACE_REQUIRE_BROWSERS=1: browsers must run, not skip)")
+        pytest.skip(msg)
     b.medtrace_name = request.param
     yield b
     b.close()

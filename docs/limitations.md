@@ -70,5 +70,7 @@ MedTrace is deliberately narrow: it verifies structured claims against structure
 * The online Playground downloads the Pyodide Python runtime (~13 MB) from cdn.jsdelivr.net on first visit; it does
   not work offline or where that CDN is blocked. The library itself never uses the network.
 * It uses one fixed synthetic patient id (`P001`) and is intended for synthetic data only.
+* The Korean interface translates the page only. The free-text parser understands a limited set of English
+  sentences; Korean (or any other language) sentences are reported `NOT_VERIFIABLE`, never verified.
 * Browser-tested automatically in Chromium, Firefox and WebKit (desktop and phone-sized viewports). Real iOS/Android
   devices are covered only by viewport emulation.
