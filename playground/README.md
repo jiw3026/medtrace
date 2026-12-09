@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 pinned: false
 license: apache-2.0
-short_description: Check AI clinical statements against lab records in your browser
+short_description: Check AI clinical claims against lab records in the browser
 ---
 
 # MedTrace Playground
