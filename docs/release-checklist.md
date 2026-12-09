@@ -1,6 +1,6 @@
 # Release readiness checklist — v0.1.0
 
-Status as of 2026-12-07. "Done" means actually executed; anything that needs the owner's accounts or a machine
+Status as of 2026-12-09. "Done" means actually executed; anything that needs the owner's accounts or a machine
 not available to the developer is marked as such.
 
 | # | item | status | evidence |
@@ -13,15 +13,19 @@ not available to the developer is marked as such.
 | 6 | Independent benchmark (1,000 cases) | done | `benchmark/`, results in `benchmark/results/RESULTS.md` |
 | 7 | End-to-end LLM audit example | done | `examples/llm_audit/` |
 | 8 | Notebooks 01–03 execute in a clean environment | done (local) | executed with nbclient in a fresh venv; CI job `notebooks` |
-| 9 | Claim-extraction recipe, Promptfoo/DeepEval adapters | done | `recipes/`, `integrations/` (DeepEval run locally; Promptfoo assertion tested as a function — the promptfoo CLI was not run) |
-| 10 | Playground (in-browser, real package) | built and published privately; **browser run to be confirmed by owner** | `playground/` |
+| 9 | Claim-extraction recipe, Promptfoo/DeepEval adapters | done; **Promptfoo CLI run pending (CI job `integrations`)** | `recipes/`, `integrations/` (DeepEval run locally; Promptfoo assertion tested as a function; the CLI could not be installed in the developer environment) |
+| 10 | Playground (in-browser, real package): all results, error handling, downloads, code copy, strict default, CSP | done; 34/34 browser tests in Chromium; **Firefox/WebKit in CI; real phones by owner** | `playground/`, `docs/browser-test-report.md` |
 | 11 | Package name `medtrace` free on PyPI | checked 2026-12-06 (404 on pypi.org) — re-check before upload | |
 | 12 | Repository URL `jiw3026/medtrace` in metadata | done | `scripts/release_check.py` |
 | 13 | Wheel/sdist identical to the commit; SHA256SUMS; secret scan incl. history | done (local) | `scripts/release_check.py` |
 | 14 | Linux / Windows / macOS CI, Python 3.10–3.14 | **pending — needs the GitHub repository** | `.github/workflows/ci.yml` |
 | 15 | TestPyPI upload, download checksum = build, reinstall | **pending — needs trusted publisher** | `release.yml` jobs `testpypi`, `testpypi-verify` |
-| 16 | PyPI release, checksum = TestPyPI-verified files, reinstall on 3 OSes | **pending — owner approval** | `release.yml` jobs `pypi`, `pypi-checksums`, `pypi-verify` |
+| 16 | PyPI release: release assets = TestPyPI files = SHA256SUMS checked **before** upload, PyPI checksums after, reinstall on 3 OSes | **pending — owner approval** | `release.yml` jobs `pypi-precheck`, `pypi`, `pypi-checksums`, `pypi-verify` |
 | 17 | MedTrace-Bench on Hugging Face, Playground Space | pending (owner account) | `benchmark/DATASET_CARD.md`, `playground/README.md` |
 | 18 | External users (3–5) | after release | `docs/usability-test-protocol.md` |
+| 19 | Version shown consistently (package, wheel name, Playground bundle, CHANGELOG, release notes) | done | `tests/test_docs.py::test_version_is_consistent_everywhere` |
+| 20 | Links between GitHub, PyPI, Hugging Face, Colab | offline check done (every repo/Colab link points to an existing file); **online check after going public** | `scripts/check_links.py [--online]` |
+| 21 | Issue / feature-request / PR templates, next-release procedure | done | `.github/ISSUE_TEMPLATE/`, `docs/releasing.md` |
+| 22 | Independent clinical review of rules and units | not done (external reviewer needed) | `docs/rules.md`, `docs/units-reference.md` |
 
 Release when 1–16 are done. 17–18 can follow within days.
