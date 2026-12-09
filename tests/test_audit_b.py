@@ -250,3 +250,19 @@ def test_D2_csv_has_bom(tmp_path):
     rep = Auditor().verify([val("potassium", 5.8, "mmol/L", cid="칼륨")], [], patient_id="P1")
     rep.to_csv(tmp_path / "r.csv")
     assert (tmp_path / "r.csv").read_bytes().startswith(b"\xef\xbb\xbf")
+
+
+def test_B6b_nesting_limit_does_not_depend_on_python_recursion(tmp_path, monkeypatch):
+    import sys
+
+    from medtrace import loaders
+    monkeypatch.setattr(sys, "getrecursionlimit", lambda: 10**9)
+    for text in ("[" * 600 + "]" * 600, '[{"a": ' + "[" * 600 + "]" * 600 + "}]"):
+        with pytest.raises(InputError, match="nested too deeply"):
+            load_claims(w(tmp_path, "d.json", text))
+    with pytest.raises(InputError, match="line 1: JSON is nested too deeply"):
+        load_claims(w(tmp_path, "d.jsonl", '{"a": ' + "[" * 600 + "]" * 600 + "}\n"))
+    ok = ('[{"claim_id": "c1", "concept": "potassium", "value": 5, "unit": "mmol/L", "x": '
+          + "[" * 50 + "]" * 50 + ', "s": "[[[[{{{{"}]')
+    assert load_claims(w(tmp_path, "ok.json", ok))[0]["claim_id"] == "c1"
+    assert loaders.MAX_JSON_DEPTH == 512

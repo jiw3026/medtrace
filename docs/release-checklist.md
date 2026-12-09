@@ -28,7 +28,7 @@ not available to the developer is marked as such.
 | 21 | Issue / feature-request / PR templates, next-release procedure | done | `.github/ISSUE_TEMPLATE/`, `docs/releasing.md` |
 | 22 | Independent clinical review of rules and units | not done; v0.1.0 is released as a research/developer toolkit, not as clinically reviewed | `docs/rules.md`, `docs/units-reference.md` |
 | 23 | TestPyPI uploads only wheel + sdist (`SHA256SUMS` kept as release asset) | done (workflow reviewed; runs on first tag) | `release.yml` job `testpypi` |
-| 24 | Reproducible build: pinned toolchain, LF line endings, CI proves wheel == Playground bundle on 3 OSes | done locally (same sha256 with pinned tools); **CI run pending** | `requirements/build-constraints.txt`, `.gitattributes`, `scripts/check_bundle.py` |
+| 24 | Reproducible build: pinned toolchain, LF line endings; CI checks the bundle has the wheel's exact files on 3 OSes; the release workflow builds the Space bundle from the release wheel (same sha256 enforced) | done; first CI run found that wheel *bytes* differ between machines (zlib), files identical — design changed accordingly | `requirements/build-constraints.txt`, `.gitattributes`, `scripts/check_bundle.py` |
 | 25 | Korean README, Korean Playground interface, social preview image, adoption-metrics doc | done | `README.ko.md`, `playground/`, `docs/assets/social-preview.png`, `docs/adoption-metrics.md` |
 
 Release when 1–16 are done. 17–18 can follow within days.

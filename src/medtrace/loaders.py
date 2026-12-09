@@ -6,6 +6,7 @@ import csv
 import io
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Union
 
@@ -71,6 +72,8 @@ def load_records(path: PathLike, fmt: Optional[str] = None, list_keys=("records"
     except UnicodeDecodeError as exc:
         raise InputError(f"{p.name}: file is not valid UTF-8 ({exc.reason} at byte {exc.start})") from None
     if kind == "json":
+        if _too_deep(text):
+            raise InputError(f"{p.name}: JSON is nested too deeply (limit {MAX_JSON_DEPTH} levels)")
         try:
             data = json.loads(text, parse_constant=_reject_constant, object_pairs_hook=_no_duplicate_keys)
         except json.JSONDecodeError as exc:
@@ -100,6 +103,8 @@ def load_records(path: PathLike, fmt: Optional[str] = None, list_keys=("records"
             line = line.rstrip("\r")
             if not line.strip():
                 continue
+            if _too_deep(line):
+                raise InputError(f"{p.name}: line {ln}: JSON is nested too deeply (limit {MAX_JSON_DEPTH} levels)")
             try:
                 obj = json.loads(line, parse_constant=_reject_constant, object_pairs_hook=_no_duplicate_keys)
             except json.JSONDecodeError as exc:
@@ -180,6 +185,27 @@ def _check_near_miss(path: PathLike, rows: List[Dict[str, Any]], allowed: tuple)
         raise InputError(f"{Path(path).name}: column name(s) look like schema fields but do not match exactly: "
                          f"{pairs}. Rename them or pass field_map (e.g. --map {next(iter(sorted(bad)))}="
                          f"{bad[next(iter(sorted(bad)))]})")
+
+
+MAX_JSON_DEPTH = 512
+_JSON_STRING = re.compile(r'"(?:\\.|[^"\\])*"')
+_BRACKET = re.compile(r"[\[\]{}]")
+
+
+def _too_deep(text: str, limit: int = MAX_JSON_DEPTH) -> bool:
+    """True if arrays/objects nest deeper than `limit` (checked before parsing, so the result does not depend on
+    the Python version's recursion limit or stack size)."""
+    if text.count("[") + text.count("{") <= limit:
+        return False
+    depth = 0
+    for m in _BRACKET.finditer(_JSON_STRING.sub("", text)):
+        if m.group() in "[{":
+            depth += 1
+            if depth > limit:
+                return True
+        else:
+            depth -= 1
+    return False
 
 
 def _reject_constant(name: str) -> Any:
