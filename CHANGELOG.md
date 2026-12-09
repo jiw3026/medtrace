@@ -77,3 +77,17 @@ First public release.
   in-browser Playground, release check (artifacts vs commit, checksums, secret scan), usability test protocol.
 - Property-based tests skip cleanly when `hypothesis` is not installed; the network-module test compares against a
   baseline interpreter.
+
+### Launch preparation (2026-12-09)
+- **Fixed (Playground):** with several claims only the first result was shown. All results are listed with a
+  status summary; selecting a result highlights its deciding records.
+- **Fixed (Playground):** invalid or empty input left the previous successful result on screen; non-array records
+  JSON was silently treated as "no records". Any input or engine error now clears results and downloads.
+- **Changed (Playground):** strict availability policy is the default; results are marked stale after edits;
+  Reset, JSON/HTML report download and "Copy Python code" (reproduces the run locally) were added; one claim per
+  line is accepted; no web fonts or other third-party requests except the Pyodide runtime, enforced by a
+  Content-Security-Policy; clear message when the runtime cannot be downloaded; phone layout fixed for long statuses.
+- **Added:** browser end-to-end tests (`tests_browser/`, Playwright; every example checked against CPython),
+  CI jobs `browser` (Chromium, Firefox, WebKit) and `integrations` (real Promptfoo CLI and DeepEval runs),
+  `pypi-precheck` release job (release assets vs TestPyPI files vs `SHA256SUMS` before upload), issue and PR
+  templates, `docs/releasing.md`, `scripts/check_links.py`, demo GIF recorded from the real page.

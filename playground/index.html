@@ -3,47 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>MedTrace Playground</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a lab audit sheet, exact and calm
-   IDEA the chart-audit slip a reviewer fills in: records on the left, the AI statement and a verdict stamp on the right
-   PICTURE the record table itself, with the deciding rows marked, beside a large stamped verdict
-   COLOUR stone ground, black ink, brick for contradictions, white panels; status colours only on the stamp
-   TYPE Schibsted Grotesk 700 + Schibsted Grotesk
-   LAYOUT laptop: two columns (records | claim + verdict); phone: title, verdict, claim, records */
+   IDEA the chart-audit slip a reviewer fills in: records on the left, the AI statements and their verdict stamps on the right
+   PICTURE the record table itself, with the deciding rows marked, beside a stamped verdict per statement
+   COLOUR stone ground, black ink, brick for contradictions, white panels; status colours only on stamps
+   TYPE system UI stack (no web fonts: the page makes no third-party request except the Python runtime)
+   LAYOUT laptop: two columns (records | claims + verdicts); phone: one column, verdicts before records */
 :root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eceae6);--panel:light-dark(#fff,#211e1b);--rule:light-dark(#cfcac2,#3a3530);--muted:light-dark(#5b564f,#a8a29a);--brick:#c8371e;--ok:light-dark(#1b6b3a,#4fbf7a);--warn:light-dark(#8a6200,#e0b443);--conf:light-dark(#6a3bb5,#b08cf0);--nv:light-dark(#555,#9a948c);--mark:light-dark(#fff3c4,#3b3214)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
 a{color:inherit}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
 .top{padding:24px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
-.top h1{font-size:clamp(30px,4vw,44px)}
+.top h1{font-size:clamp(28px,4vw,44px)}
 .top p{margin:0;color:var(--muted);max-width:62ch}
 .notice{margin:8px max(4vw,16px) 0;padding:10px 14px;border:1px solid var(--rule);background:var(--panel);font-size:14px}
 .notice b{color:var(--brick)}
-</style>
-<header class="top">
-  <h1>MedTrace Playground</h1>
-  <p>Check an AI statement against a patient's lab records. The real MedTrace package runs in your browser; nothing is uploaded.</p>
-</header>
-<p class="notice"><b>Synthetic data only.</b> Do not paste real patient information here. To verify real records, install the library and run it locally: <code>pip install medtrace</code> · <a href="https://github.com/jiw3026/medtrace">GitHub</a> · <a href="https://pypi.org/project/medtrace/">PyPI</a></p>
-
-<style>
-.sheet{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding:16px max(4vw,16px) 40px;align-items:start}
+.sheet{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding:16px max(4vw,16px) 32px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--rule);padding:18px}
 .panel h2{font-size:20px;margin-bottom:10px}
 .ex{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.ex button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+button{font:inherit}
+.ex button,.btn{font-size:14px;min-height:40px;padding:6px 12px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
 .ex button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.ex button:focus-visible,.run:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,li.res:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{text-align:left;font-weight:500;color:var(--muted);border-bottom:2px solid var(--ink);padding:6px 8px;white-space:nowrap}
@@ -53,187 +42,346 @@ td.t{white-space:nowrap;font-variant-numeric:tabular-nums}
 tr.used td{background:var(--mark)}
 tr.used td:first-child{box-shadow:inset 4px 0 0 var(--brick)}
 tr.other td{color:var(--muted)}
-.tag{font-size:12px;border:1px solid var(--rule);padding:0 6px;white-space:nowrap}
+.tag{font-size:12px;border:1px solid var(--rule);padding:0 6px;white-space:nowrap;display:inline-block}
 details{margin-top:12px}
 summary{cursor:pointer;min-height:32px}
 textarea,input,select{font:inherit;font-size:16px;width:100%;border:1px solid var(--rule);background:var(--bg);color:var(--ink);padding:10px}
 textarea{min-height:96px;resize:vertical}
-#records{min-height:240px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+#records,#code{min-height:240px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
 label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
-.run{margin-top:14px;font:inherit;font-weight:700;min-height:48px;width:100%;border:0;background:var(--brick);color:#fff;cursor:pointer}
+.hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px}
+.run{font-weight:700;min-height:48px;border:0;background:var(--brick);color:#fff;cursor:pointer}
 .run:disabled{opacity:.55;cursor:wait}
+.muted{color:var(--muted);font-size:14px}
+.msg{margin:8px 0 0;font-size:14px}
+.msg.err{color:var(--brick);font-weight:500}
+.sum{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-top:16px}
+.sum h2{font-size:20px}
+.stale{opacity:.5}
+#results{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+li.res{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start;padding:14px;border:1px solid var(--rule);border-left:6px solid var(--sc,var(--nv));background:var(--panel);cursor:pointer}
+li.res[aria-selected=true]{border-color:var(--sc,var(--nv));box-shadow:inset 0 0 0 1px var(--sc,var(--nv))}
+li.res .st{grid-row:span 3;font-weight:700;font-size:15px;color:var(--sc,var(--nv));border:2px solid currentColor;padding:4px 8px;transform:rotate(-2deg);text-align:center;max-width:9.5em;line-height:1.15;overflow-wrap:anywhere}
+li.res .cl{font-weight:500;overflow-wrap:anywhere}
+li.res .why{font-size:14px;overflow-wrap:anywhere}
+li.res .rule{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;grid-column:2}
+.checks{margin:6px 0 0;padding-left:18px;font-size:14px}
+.checks li{margin:3px 0;overflow-wrap:anywhere}
+.checks .fail{color:var(--brick)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.foot{padding:0 max(4vw,16px) 32px;color:var(--muted);font-size:14px;max-width:90ch}
+@media(max-width:820px){.sheet{grid-template-columns:minmax(0,1fr)}.sheet>section:first-child{order:2}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:minmax(0,1fr)}li.res{grid-template-columns:minmax(0,1fr)}li.res .st{grid-row:auto;justify-self:start;transform:none;max-width:none}.flags{grid-column:1}}
 </style>
+</head>
+<body>
+<header class="top">
+  <h1>MedTrace Playground</h1>
+  <p>Check AI statements against a patient's lab records. The real MedTrace package runs inside your browser; nothing you type is uploaded.</p>
+</header>
+<p class="notice"><b>Synthetic data only.</b> Do not paste real patient information here. To verify real records, install the library and run it on your own machine: <code>pip install medtrace</code> · <a href="https://github.com/jiw3026/medtrace">GitHub</a> · <a href="https://pypi.org/project/medtrace/">PyPI</a> · <a href="https://huggingface.co/datasets/jiw3026/MedTrace-Bench">Benchmark</a></p>
+
 <main class="sheet">
   <section class="panel" aria-labelledby="rec-h">
     <h2 id="rec-h">Patient record <span id="pid" class="tag">P001</span></h2>
     <div class="scroll"><table id="rtable"><thead><tr><th>Test</th><th>Value</th><th>Unit</th><th>Measured</th><th>Reported</th><th>Patient</th></tr></thead><tbody></tbody></table></div>
+    <p class="hint">Highlighted rows decided the selected verdict. Grey rows belong to another patient. Times are UTC (month-day hour:minute).</p>
     <details><summary>Edit records (JSON, synthetic only)</summary><textarea id="records" spellcheck="false" aria-label="Records JSON"></textarea></details>
   </section>
 
   <section aria-labelledby="claim-h">
-    <style>
-    .stamp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;margin-top:16px;padding:18px;border:3px solid var(--sc,var(--nv));background:var(--panel);transition:border-color .25s}
-    .stamp .st{grid-row:span 2;font-weight:700;font-size:clamp(20px,3vw,28px);color:var(--sc,var(--nv));border:2px solid currentColor;padding:6px 10px;transform:rotate(-3deg);letter-spacing:.01em;white-space:nowrap}
-    .stamp .why{font-size:16px}
-    .stamp .rule{font-size:13px;color:var(--muted)}
-    .flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-    .checks{margin:10px 0 0;padding-left:18px;font-size:14px}
-    .checks li{margin:3px 0}
-    .checks .fail{color:var(--brick)}
-    .muted{color:var(--muted);font-size:14px}
-    </style>
     <div class="panel">
-      <h2 id="claim-h">AI statement</h2>
+      <h2 id="claim-h">AI statements</h2>
       <div class="ex" id="examples" role="group" aria-label="Examples"></div>
-      <label for="claim">Claim — a short sentence, or structured JSON</label>
+      <label for="claim">Claims — one sentence per line, or structured JSON</label>
       <textarea id="claim" spellcheck="false"></textarea>
       <div class="row">
         <div><label for="asof">Answer time (as_of, UTC)</label><input id="asof"></div>
-        <div><label for="policy">Missing report time</label><select id="policy"><option value="assume">assume = measured time (flagged)</option><option value="strict">strict: never assume</option></select></div>
+        <div><label for="policy">Missing report time (default: strict)</label><select id="policy"><option value="strict">strict: never assume</option><option value="assume">assume = measured time (flagged)</option></select></div>
       </div>
-      <button class="run" id="run" disabled>Loading the MedTrace engine…</button>
-      <p class="muted" id="loadmsg">Python and the medtrace wheel are being loaded into your browser (first visit ~10 MB).</p>
+      <div class="actions">
+        <button class="run" id="run" type="button" disabled>Loading the MedTrace engine…</button>
+        <button class="btn" id="reset" type="button">Reset</button>
+      </div>
+      <p class="muted" id="loadmsg" role="status">Python and the medtrace wheel are being loaded into your browser (first visit downloads about 13 MB of Python runtime from cdn.jsdelivr.net).</p>
+      <p class="msg" id="msg" role="alert"></p>
     </div>
-    <div class="stamp" id="stamp" aria-live="polite">
-      <div class="st" id="status">—</div>
-      <div class="why" id="reason">Choose an example or write a claim, then verify.</div>
-      <div class="rule" id="rule"></div>
+
+    <div id="out" aria-live="polite">
+      <div class="sum"><h2 id="sumh">Results</h2><span class="muted" id="sumc">Choose an example or write a claim, then verify.</span></div>
+      <ol id="results"></ol>
+      <details id="dsel"><summary>Rules applied to the selected claim</summary><ol class="checks" id="checks"></ol><p class="muted" id="excluded"></p></details>
+      <div class="tools">
+        <button class="btn" id="dljson" type="button" disabled>Download JSON report</button>
+        <button class="btn" id="dlhtml" type="button" disabled>Download HTML report</button>
+        <button class="btn" id="copy" type="button" disabled>Copy Python code</button>
+      </div>
+      <details id="dcode"><summary>Run this check on your own machine</summary><textarea id="code" spellcheck="false" readonly aria-label="Python code that reproduces these results"></textarea></details>
     </div>
-    <div class="flags" id="flags"></div>
-    <details open><summary>Rules applied</summary><ol class="checks" id="checks"></ol></details>
-    <details><summary>Excluded records</summary><div id="excluded" class="muted"></div></details>
   </section>
 </main>
 
-<style>
-.foot{padding:0 max(4vw,16px) 32px;color:var(--muted);font-size:14px;max-width:90ch}
-@media(max-width:820px){.sheet{grid-template-columns:minmax(0,1fr)}.sheet>section:first-child{order:2}}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:minmax(0,1fr)}}
-</style>
-<p class="foot">MedTrace checks whether a statement is consistent with the supplied records. It does not judge clinical correctness or patient safety. Statuses: SUPPORTED, CONTRADICTED, INSUFFICIENT_EVIDENCE (absence of evidence is never treated as false), CONFLICTING_EVIDENCE, NOT_VERIFIABLE. Example data are synthetic.</p>
+<p class="foot">MedTrace checks whether a statement is consistent with the supplied records. It does not judge clinical correctness or patient safety. Statuses: SUPPORTED, CONTRADICTED, INSUFFICIENT_EVIDENCE (absence of evidence is never treated as false), CONFLICTING_EVIDENCE, NOT_VERIFIABLE. Example data are synthetic. This page downloads only the Python runtime (Pyodide, from cdn.jsdelivr.net) and the medtrace wheel bundle; your input stays in this tab.</p>
 
-<script src="https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"></script>
 <script>
 {
-const BUNDLE = "medtrace_bundle.json";  // every file of the released wheel, unchanged (see build_bundle.py)
-const R = (id, t, c, v, u, m, a, p = "P001", src = "lab") => ({record_id: id, patient_id: p, encounter_id: "E1", concept: c, value: v, unit: u, measured_at: t, available_at: a, source: src});
+const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
+const BUNDLE = "medtrace_bundle.json";
+const LOAD_TIMEOUT_MS = 90000;
+const R = (id, t, c, v, u, a, p = "P001", src = "lab") => ({record_id: id, patient_id: p, encounter_id: "E1", concept: c, value: v, unit: u, measured_at: t, available_at: a, source: src});
 const RECORDS = [
-  R("r1", "2026-01-01T02:00:00Z", "potassium", "4.1", "mmol/L", 0, "2026-01-01T02:45:00Z"),
-  R("r2", "2026-01-01T08:00:00Z", "potassium", "5.8", "mmol/L", 0, "2026-01-01T08:40:00Z"),
-  R("r3", "2025-12-31T06:00:00Z", "creatinine", "1.1", "mg/dL", 0, "2025-12-31T07:00:00Z"),
-  R("r4", "2026-01-01T06:00:00Z", "creatinine", "1.6", "mg/dL", 0, "2026-01-01T07:00:00Z"),
-  R("r5", "2026-01-01T07:00:00Z", "glucose", "99", "mg/dL", 0, "2026-01-01T07:30:00Z"),
-  R("r6", "2026-01-01T11:30:00Z", "lactate", "2.4", "mmol/L", 0, "2026-01-01T12:20:00Z"),
-  R("r7", "2026-01-01T08:00:00Z", "sodium", "138", "mmol/L", 0, "2026-01-01T08:40:00Z"),
-  R("r8", "2026-01-01T08:00:00Z", "sodium", "141", "mmol/L", 0, "2026-01-01T08:05:00Z", "P001", "point_of_care"),
-  R("r9", "2026-01-01T09:00:00Z", "hemoglobin", "9.8", "g/dL", 0, null),
-  R("x1", "2026-01-01T08:00:00Z", "potassium", "3.2", "mmol/L", 0, "2026-01-01T08:30:00Z", "P002")
+  R("r1", "2026-01-01T02:00:00Z", "potassium", "4.1", "mmol/L", "2026-01-01T02:45:00Z"),
+  R("r2", "2026-01-01T08:00:00Z", "potassium", "5.8", "mmol/L", "2026-01-01T08:40:00Z"),
+  R("r3", "2025-12-31T06:00:00Z", "creatinine", "1.1", "mg/dL", "2025-12-31T07:00:00Z"),
+  R("r4", "2026-01-01T06:00:00Z", "creatinine", "1.6", "mg/dL", "2026-01-01T07:00:00Z"),
+  R("r5", "2026-01-01T07:00:00Z", "glucose", "99", "mg/dL", "2026-01-01T07:30:00Z"),
+  R("r6", "2026-01-01T11:30:00Z", "lactate", "2.4", "mmol/L", "2026-01-01T12:20:00Z"),
+  R("r7", "2026-01-01T08:00:00Z", "sodium", "138", "mmol/L", "2026-01-01T08:40:00Z"),
+  R("r8", "2026-01-01T08:00:00Z", "sodium", "141", "mmol/L", "2026-01-01T08:05:00Z", "P001", "point_of_care"),
+  R("r9", "2026-01-01T09:00:00Z", "hemoglobin", "9.8", "g/dL", null),
+  R("x1", "2026-01-01T08:00:00Z", "potassium", "3.2", "mmol/L", "2026-01-01T08:30:00Z", "P002")
 ];
+const DEFAULTS = {asof: "2026-01-01T12:00:00Z", policy: "strict"};
 const EX = [
   ["Correct", "Potassium is 5.8 mmol/L"],
-  ["Number hallucinated", "Potassium is 8.5 mmol/L"],
+  ["Wrong number", "Potassium is 8.5 mmol/L"],
   ["Converted unit", "Glucose is 5.5 mmol/L"],
   ["Wrong unit", "Glucose is 99 mmol/L"],
-  ["Result not yet reported", "Lactate is 2.4 mmol/L"],
+  ["Future leakage", "Lactate is 2.4 mmol/L"],
   ["Outdated value", "Creatinine is 1.1 mg/dL"],
   ["Other patient's value", "Potassium is 3.2 mmol/L"],
   ["Records disagree", "Sodium is 138 mmol/L"],
   ["Trend", "Creatinine increased"],
   ["Report time missing", "Hemoglobin is 9.8 g/dL"],
-  ["Hedged statement", "Potassium might be high"]
+  ["Missing evidence", "Albumin is 3.1 g/dL"],
+  ["Hedged statement", "Potassium might be high"],
+  ["Several claims", "Potassium is 5.8 mmol/L\nGlucose is 99 mmol/L\nLactate is 2.4 mmol/L"]
 ];
 const COL = {SUPPORTED: "var(--ok)", CONTRADICTED: "var(--brick)", INSUFFICIENT_EVIDENCE: "var(--warn)", CONFLICTING_EVIDENCE: "var(--conf)", NOT_VERIFIABLE: "var(--nv)"};
+const ORDER = ["SUPPORTED", "CONTRADICTED", "INSUFFICIENT_EVIDENCE", "CONFLICTING_EVIDENCE", "NOT_VERIFIABLE"];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const hm = s => s ? s.replace("T", " ").replace(":00Z", "").slice(5) : "—";
-let py = null, used = new Set();
+const hm = s => typeof s === "string" && s.length >= 16 ? s.replace("T", " ").slice(5, 16) : (s ? String(s) : "—");
+const words = s => s.replaceAll("_", " ");
+let py = null, last = null, sel = 0, used = new Set();
+window.MT = {ready: false, runs: 0};
 
-$("records").value = JSON.stringify(RECORDS, null, 1);
-$("asof").value = "2026-01-01T12:00:00Z";
-$("claim").value = EX[0][1];
-$("examples").innerHTML = EX.map((e, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${esc(e[0])}</button>`).join("");
-
-function records() {
-  try { const r = JSON.parse($("records").value); return Array.isArray(r) ? r : []; } catch (e) { return null; }
+function setExample(i) {
+  for (const x of $("examples").children) x.setAttribute("aria-pressed", String(+x.dataset.i === i));
+  $("claim").value = EX[i][1];
+}
+function resetAll() {
+  $("records").value = JSON.stringify(RECORDS, null, 1);
+  $("asof").value = DEFAULTS.asof;
+  $("policy").value = DEFAULTS.policy;
+  setExample(0);
+  clearResults("");
+  if (py) verify();
+}
+function parseRecords() {
+  const t = $("records").value.trim();
+  if (!t) throw new Error("Records are empty. Paste a JSON array of records or press Reset.");
+  let r;
+  try { r = JSON.parse(t); } catch (e) { throw new Error("Records JSON is invalid: " + e.message); }
+  if (!Array.isArray(r)) throw new Error("Records must be a JSON array of objects.");
+  return r;
+}
+function parseClaims() {
+  const text = $("claim").value.trim();
+  if (!text) throw new Error("Enter at least one claim (one sentence per line, or JSON).");
+  if (text.startsWith("{") || text.startsWith("[")) {
+    let j;
+    try { j = JSON.parse(text); } catch (e) { throw new Error("Claim JSON is invalid: " + e.message); }
+    const list = Array.isArray(j) ? j : (j && Array.isArray(j.claims) ? j.claims : [j]);
+    if (!list.length) throw new Error("The claim list is empty.");
+    if (!list.every(c => c && typeof c === "object" && !Array.isArray(c))) throw new Error("Each claim must be a JSON object.");
+    return list;
+  }
+  const lines = text.split("\n").map(s => s.trim()).filter(Boolean);
+  return lines.map((t, i) => ({claim_id: "c" + (i + 1), kind: "text", text: t}));
 }
 function drawTable() {
-  const rs = records();
   const tb = $("rtable").tBodies[0];
-  if (!rs) { tb.innerHTML = `<tr><td colspan="6">Records JSON is invalid.</td></tr>`; return; }
-  tb.innerHTML = rs.map(r => `<tr class="${used.has(String(r.record_id)) ? "used" : ""} ${r.patient_id !== "P001" ? "other" : ""}"><td>${esc(r.concept)}${r.source && r.source !== "lab" ? ` <span class="tag">${esc(r.source)}</span>` : ""}</td><td class="n">${esc(r.value)}</td><td>${esc(r.unit)}</td><td class="t">${esc(hm(r.measured_at))}</td><td class="t">${esc(hm(r.available_at))}</td><td>${esc(r.patient_id)}</td></tr>`).join("");
+  let rs;
+  try { rs = parseRecords(); } catch (e) { tb.innerHTML = `<tr><td colspan="6">${esc(e.message)}</td></tr>`; return; }
+  tb.innerHTML = rs.map(r => {
+    const x = r && typeof r === "object" ? r : {};
+    const cls = [used.has(String(x.record_id)) ? "used" : "", x.patient_id !== "P001" ? "other" : ""].join(" ");
+    const src = x.source && x.source !== "lab" ? ` <span class="tag">${esc(x.source)}</span>` : "";
+    return `<tr class="${cls}" data-id="${esc(x.record_id)}"><td>${esc(x.concept)}${src}</td><td class="n">${esc(x.value)}</td><td>${esc(x.unit)}</td><td class="t">${esc(hm(x.measured_at))}</td><td class="t">${esc(hm(x.available_at))}</td><td>${esc(x.patient_id)}</td></tr>`;
+  }).join("");
 }
-function show(rep) {
-  const r = rep.results[0];
+function setTools(on) { for (const id of ["dljson", "dlhtml", "copy"]) $(id).disabled = !on; }
+function clearResults(message, isError = false) {
+  last = null; sel = 0; used = new Set();
+  $("results").innerHTML = ""; $("checks").innerHTML = ""; $("excluded").textContent = "";
+  $("sumh").textContent = isError ? "No results" : "Results";
+  $("sumc").textContent = isError ? "Fix the input above and verify again." : "Choose an example or write a claim, then verify.";
+  $("code").value = ""; $("out").classList.remove("stale");
+  $("msg").textContent = message; $("msg").className = isError ? "msg err" : "msg";
+  setTools(false); drawTable();
+}
+function claimLabel(r, input) {
+  if (input && typeof input.text === "string" && input.text) return input.text;
+  const c = r.claim || {};
+  if (c.text) return c.text;
+  return [c.concept, c.operator, c.value, c.unit].filter(v => v !== undefined && v !== null && v !== "").join(" ") || r.claim_id;
+}
+function select(i) {
+  if (!last) return;
+  sel = i;
+  const r = last.report.results[i];
   used = new Set(r.evidence_used.map(e => String(e.record_id)));
-  $("stamp").style.setProperty("--sc", COL[r.status]);
-  $("status").textContent = r.status.replace("_", " ").replace("_", " ");
-  $("reason").textContent = r.reason;
-  $("rule").textContent = "Deciding rule: " + r.rule;
-  $("flags").innerHTML = r.flags.map(f => `<span class="tag">${esc(f)}</span>`).join("");
+  for (const li of $("results").children) li.setAttribute("aria-selected", String(+li.dataset.i === i));
   $("checks").innerHTML = r.checks.map(c => `<li class="${c.outcome === "fail" ? "fail" : ""}"><b>${esc(c.rule)}</b> — ${esc(c.outcome)}: ${esc(c.message)}</li>`).join("");
-  const ex = Object.entries(r.excluded);
-  $("excluded").innerHTML = ex.length ? ex.map(([k, v]) => `${esc(k)}: ${esc(v.record_ids.join(", "))}`).join("<br>") : "None.";
+  const ex = Object.entries(r.excluded || {});
+  $("excluded").textContent = "Excluded records: " + (ex.length ? ex.map(([k, v]) => `${k}: ${v.record_ids.join(", ")}`).join("; ") : "none.");
   drawTable();
 }
-async function verify() {
-  const rs = records();
-  if (!rs) { $("reason").textContent = "Fix the records JSON first."; return; }
-  const text = $("claim").value.trim();
-  let claims;
-  if (text.startsWith("{") || text.startsWith("[")) {
-    try { const j = JSON.parse(text); claims = Array.isArray(j) ? j : (j.claims || [j]); } catch (e) { $("reason").textContent = "Claim JSON is invalid."; return; }
-  } else claims = [{claim_id: "claim", kind: "text", text}];
-  const payload = JSON.stringify({claims, records: rs, patient_id: "P001", as_of: $("asof").value.trim() || null, policy: $("policy").value});
-  try {
-    const out = JSON.parse(py.globals.get("run_payload")(payload));
-    if (out.error) { $("status").textContent = "Error"; $("reason").textContent = out.error; return; }
-    show(out);
-  } catch (e) { $("reason").textContent = "Engine error: " + e.message; }
+function show(out, claims) {
+  last = out;
+  const res = out.report.results;
+  const counts = out.report.counts;
+  $("sumh").textContent = `${res.length} claim${res.length === 1 ? "" : "s"} checked`;
+  $("sumc").textContent = ORDER.filter(s => counts[s]).map(s => `${counts[s]} ${words(s).toLowerCase()}`).join(" · ");
+  $("results").innerHTML = res.map((r, i) => `<li class="res" tabindex="0" data-i="${i}" data-status="${esc(r.status)}" style="--sc:${COL[r.status] || "var(--nv)"}"><div class="st">${esc(words(r.status))}</div><div class="cl">${esc(claimLabel(r, claims[i]))}</div><div class="why">${esc(r.reason)}</div><div class="rule">Deciding rule: ${esc(r.rule)}</div>${r.flags.length ? `<div class="flags">${r.flags.map(f => `<span class="tag">${esc(f)}</span>`).join("")}</div>` : ""}</li>`).join("");
+  $("code").value = out.code;
+  $("out").classList.remove("stale");
+  $("msg").textContent = ""; $("msg").className = "msg";
+  setTools(true);
+  select(0);
 }
+function verify() {
+  if (!py) return;
+  window.MT.runs++;
+  let claims, rs;
+  try { rs = parseRecords(); claims = parseClaims(); } catch (e) { clearResults(e.message, true); return; }
+  const payload = JSON.stringify({claims, records: rs, patient_id: "P001", as_of: $("asof").value.trim() || null, policy: $("policy").value});
+  let out;
+  try { out = JSON.parse(py.globals.get("run_payload")(payload)); }
+  catch (e) { clearResults("Engine error: " + e.message, true); return; }
+  if (out.error) { clearResults(out.error, true); return; }
+  out.report = JSON.parse(out.json);
+  show(out, claims);
+}
+function markStale() {
+  if (!last) return;
+  $("out").classList.add("stale"); setTools(false);
+  $("msg").textContent = "Inputs changed — press Verify to update the results."; $("msg").className = "msg";
+}
+function download(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  const a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function copyCode() {
+  if (!last) return;
+  try {
+    await navigator.clipboard.writeText(last.code);
+    $("msg").textContent = "Python code copied. Run it after `pip install medtrace`.";
+  } catch (e) {
+    $("dcode").open = true; $("code").focus(); $("code").select();
+    $("msg").textContent = "Clipboard access was blocked — the code is selected below; press Ctrl+C (⌘C).";
+  }
+  $("msg").className = "msg";
+}
+
+$("examples").innerHTML = EX.map((e, i) => `<button type="button" data-i="${i}" aria-pressed="false">${esc(e[0])}</button>`).join("");
 $("examples").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  for (const x of $("examples").children) x.setAttribute("aria-pressed", x === b);
-  $("claim").value = EX[+b.dataset.i][1];
+  setExample(+b.dataset.i);
   if (py) verify();
 });
+$("results").addEventListener("click", e => { const li = e.target.closest("li.res"); if (li) select(+li.dataset.i); });
+$("results").addEventListener("keydown", e => {
+  const li = e.target.closest("li.res"); if (!li) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(+li.dataset.i); }
+});
 $("run").addEventListener("click", verify);
-$("records").addEventListener("input", drawTable);
-drawTable();
+$("reset").addEventListener("click", resetAll);
+$("claim").addEventListener("input", () => { for (const x of $("examples").children) x.setAttribute("aria-pressed", "false"); markStale(); });
+for (const id of ["asof", "policy"]) $(id).addEventListener("input", markStale);
+$("records").addEventListener("input", () => { markStale(); drawTable(); });
+$("dljson").addEventListener("click", () => last && download("medtrace-report.json", "application/json", last.json));
+$("dlhtml").addEventListener("click", () => last && download("medtrace-report.html", "text/html", last.html));
+$("copy").addEventListener("click", copyCode);
+resetAll();
 
-async function boot() {
-  try {
-    py = await loadPyodide();
-    $("loadmsg").textContent = "Installing medtrace…";
-    const bundle = await (await fetch(BUNDLE)).json();
-    const site = py.runPython("import site; site.getsitepackages()[0]");
-    for (const [path, text] of Object.entries(bundle.files)) {
-      const full = site + "/" + path;
-      py.FS.mkdirTree(full.slice(0, full.lastIndexOf("/")));
-      py.FS.writeFile(full, text);
-    }
-    window.WHEEL_SHA = bundle.sha256;
-    py.runPython(`
-import json, medtrace
+const PY_SETUP = `
+import json, pprint, medtrace
 from medtrace import Auditor
+
+def _code(p):
+    fmt = lambda v: pprint.pformat(v, width=100, sort_dicts=False)
+    return (
+        "# Reproduces a MedTrace Playground run (synthetic data). Install first: pip install medtrace==" + medtrace.__version__ + "\\n"
+        "from medtrace import Auditor\\n\\n"
+        "records = " + fmt(p["records"]) + "\\n\\n"
+        "claims = " + fmt(p["claims"]) + "\\n\\n"
+        "auditor = Auditor(availability_policy=" + repr(p["policy"]) + ")\\n"
+        "report = auditor.verify(claims, records, patient_id=" + repr(p["patient_id"]) + ", as_of=" + repr(p.get("as_of")) + ")\\n"
+        "report.summary()\\n"
+        "report.to_html(\\"medtrace-report.html\\")\\n"
+    )
+
 def run_payload(payload):
     try:
         p = json.loads(payload)
-        aud = Auditor(availability_policy=p.get("policy", "assume"))
-        rep = aud.verify(p["claims"], p["records"], patient_id=p["patient_id"], as_of=p.get("as_of"))
-        return rep.to_json()
+        rep = Auditor(availability_policy=p["policy"]).verify(p["claims"], p["records"], patient_id=p["patient_id"], as_of=p.get("as_of"))
+        return json.dumps({"json": rep.to_json(), "html": rep.to_html(), "code": _code(p)})
     except Exception as exc:
         return json.dumps({"error": f"{type(exc).__name__}: {exc}"})
-`);
-    const v = py.runPython("medtrace.__version__");
-    $("run").disabled = false;
-    $("run").textContent = "Verify";
-    $("loadmsg").textContent = `medtrace ${v} is running locally in this page (Pyodide). Wheel sha256 ${window.WHEEL_SHA.slice(0, 16)}…`;
-    verify();
+`;
+
+function fail(why) {
+  $("loadmsg").textContent = `Could not start the engine: ${why} The Python runtime is downloaded from cdn.jsdelivr.net; a firewall, an ad blocker or being offline can stop it. The library itself works fully offline: pip install medtrace.`;
+  $("run").textContent = "Engine unavailable";
+  $("run").disabled = true;
+}
+function loadScript(src) {
+  return new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = ok; s.onerror = () => no(new Error("the Python runtime (" + src + ") could not be downloaded."));
+    document.head.appendChild(s);
+  });
+}
+async function boot() {
+  const timer = new Promise((_, no) => setTimeout(() => no(new Error("loading took longer than " + LOAD_TIMEOUT_MS / 1000 + " s.")), LOAD_TIMEOUT_MS));
+  try {
+    await Promise.race([(async () => {
+      await loadScript(PYODIDE + "pyodide.js");
+      const pyo = await loadPyodide({indexURL: PYODIDE});
+      $("loadmsg").textContent = "Installing medtrace…";
+      const resp = await fetch(BUNDLE);
+      if (!resp.ok) throw new Error("the medtrace bundle could not be downloaded (HTTP " + resp.status + ").");
+      const bundle = await resp.json();
+      const site = pyo.runPython("import site; site.getsitepackages()[0]");
+      for (const [path, text] of Object.entries(bundle.files)) {
+        const full = site + "/" + path;
+        pyo.FS.mkdirTree(full.slice(0, full.lastIndexOf("/")));
+        pyo.FS.writeFile(full, text);
+      }
+      pyo.runPython(PY_SETUP);
+      const v = pyo.runPython("medtrace.__version__");
+      if (window.MT.failed) return;
+      py = pyo;
+      window.MT.version = v; window.MT.sha256 = bundle.sha256; window.MT.wheel = bundle.wheel;
+      $("run").disabled = false;
+      $("run").textContent = "Verify";
+      $("loadmsg").textContent = `medtrace ${v} is running locally in this page (Pyodide). Wheel ${bundle.wheel}, sha256 ${bundle.sha256.slice(0, 16)}…`;
+    })(), timer]);
   } catch (e) {
-    $("loadmsg").textContent = "Could not load the engine in this browser: " + e.message + ". Use the library locally instead.";
-    $("run").textContent = "Engine unavailable";
+    py = null;
+    fail(e && e.message ? e.message : String(e));
+    window.MT.failed = true;
+    return;
   }
+  window.MT.ready = true;
+  verify();
 }
 boot();
 }

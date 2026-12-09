@@ -1,0 +1,39 @@
+name: Feature request
+description: A concept, unit, input format, rule or integration MedTrace should support.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "Tell us what you are building. Concrete use cases decide what gets added first. No real patient data, please."
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - New lab concept or unit
+        - Mapping for a dataset (MIMIC, eICU, OMOP, FHIR, …)
+        - New claim type or rule
+        - Evaluation framework integration (Promptfoo, DeepEval, …)
+        - Reports / CLI / API
+        - Documentation or examples
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: usecase
+    attributes:
+      label: Your use case
+      description: What pipeline or model output are you checking, and what does MedTrace miss today?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Synthetic example
+      description: An example claim and records, and the status you would expect.
+      render: python
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: For units, reference ranges or conversion factors, cite an independent source (e.g. IUPAC, a lab manual).

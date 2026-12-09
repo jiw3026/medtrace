@@ -52,4 +52,23 @@ MedTrace is deliberately narrow: it verifies structured claims against structure
   (a 61 MB / 1M-row CSV needed ~1.8 GB); split larger datasets per patient or batch.
 * Identifiers are case-sensitive strings.
 * No dataset-specific adapters (MIMIC-IV / eICU) beyond a column-name preset.
-* Interactive demo (e.g. Hugging Face Spaces) is not part of v0.1.0.
+
+## Validation evidence
+
+* MedTrace-Bench (1,000 synthetic cases): 100 % agreement means the implementation matches **predefined synthetic
+  scenarios under the documented policy**. It is not clinical accuracy and not general LLM hallucination-detection
+  performance; the labelling policy and the rules come from the same specification.
+* Verification coverage counts only claims the benchmark marks as checkable from structured records. Diagnoses,
+  reasoning, recommendations and free-text findings are outside MedTrace's scope (`NOT_VERIFIABLE`).
+* Real EHR data: the MIMIC-IV demo validation script exists; results on the real demo data are published only once
+  they have been run (see the README table).
+* Trend claims extracted without their time window are compared over the whole record and can be contradicted
+  although the sentence was about a sub-interval (seen 3 times in the LLM audit example).
+
+## Playground
+
+* The online Playground downloads the Pyodide Python runtime (~13 MB) from cdn.jsdelivr.net on first visit; it does
+  not work offline or where that CDN is blocked. The library itself never uses the network.
+* It uses one fixed synthetic patient id (`P001`) and is intended for synthetic data only.
+* Browser-tested automatically in Chromium, Firefox and WebKit (desktop and phone-sized viewports). Real iOS/Android
+  devices are covered only by viewport emulation.
