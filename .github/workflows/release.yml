@@ -51,7 +51,7 @@ jobs:
       - run: python scripts/verify_install.py dist/*.tar.gz
       - name: Artifacts match the tagged commit, checksums, secret scan
         run: python scripts/release_check.py dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -153,7 +153,7 @@ jobs:
           (cd tp-whl && sha256sum *.whl; cd ../tp-sdist && sha256sum *.tar.gz) | sort > testpypi.txt
           diff release.txt testpypi.txt && echo "release assets match TestPyPI" && cat release.txt
           rm dist/SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pypi-dist
           path: dist/

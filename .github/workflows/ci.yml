@@ -43,7 +43,7 @@ jobs:
         run: |
           python validation/make_synthetic_mimic_fixture.py fixture
           python validation/validate_mimic_demo.py --data-dir fixture --out mimic-out --per-category 30
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: verification-results
           path: |
@@ -114,7 +114,7 @@ jobs:
       - name: Every browser ran every test, nothing skipped
         if: always()
         run: python tests_browser/check_junit.py browser-junit.xml chromium firefox webkit
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: playground-screenshots
