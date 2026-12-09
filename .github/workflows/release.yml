@@ -26,10 +26,10 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # full history for the secret scan
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Refuse placeholder project URLs
@@ -51,7 +51,7 @@ jobs:
           mkdir -p space && cp playground/index.html playground/README.md space/
           python playground/build_bundle.py dist/*.whl --out space/medtrace_bundle.json
           python scripts/check_bundle.py dist/*.whl --bundle space/medtrace_bundle.json --require-same-sha
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: space
           path: space/
@@ -60,7 +60,7 @@ jobs:
       - run: python scripts/verify_install.py dist/*.tar.gz
       - name: Artifacts match the tagged commit, checksums, secret scan
         run: python scripts/release_check.py dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -72,7 +72,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
@@ -91,11 +91,11 @@ jobs:
     needs: testpypi
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
@@ -127,11 +127,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: space
           path: space/
@@ -147,7 +147,7 @@ jobs:
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Release assets == files verified on TestPyPI == SHA256SUMS (before anything reaches PyPI)
@@ -167,7 +167,7 @@ jobs:
           (cd tp-whl && sha256sum *.whl; cd ../tp-sdist && sha256sum *.tar.gz) | sort > testpypi.txt
           diff release.txt testpypi.txt && echo "release assets match TestPyPI" && cat release.txt
           rm dist/SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pypi-dist
           path: dist/
@@ -180,7 +180,7 @@ jobs:
       id-token: write
     steps:
       - name: The exact files checked in pypi-precheck
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: pypi-dist
           path: dist/
@@ -191,7 +191,7 @@ jobs:
     needs: pypi
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Files on PyPI are byte-identical to the release assets verified on TestPyPI
@@ -216,8 +216,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install from PyPI and smoke-test
