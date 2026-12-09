@@ -1,8 +1,15 @@
 # MedTrace
 
-**Check what an AI says about a patient against the patient's records.**
+**Your AI says the right number. But did it read the right patient, at the right time?**
+
+MedTrace checks what an AI says about a patient against the patient's structured records — deterministically,
+without another LLM, an API key or a GPU.
+
+**[Try it in your browser](https://huggingface.co/spaces/jiw3026/MedTrace)** (no install, synthetic data) · `pip install medtrace` · [Colab quickstart](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/01_quickstart.ipynb) · [Benchmark](https://huggingface.co/datasets/jiw3026/MedTrace-Bench) · [Report a problem](https://github.com/jiw3026/medtrace/issues/new/choose)
 
 ![python](https://img.shields.io/badge/python-3.10--3.14-blue) ![license](https://img.shields.io/badge/license-Apache--2.0-green) ![deps](https://img.shields.io/badge/dependencies-0-brightgreen) ![offline](https://img.shields.io/badge/runs-offline-lightgrey)
+
+![MedTrace Playground: three AI statements checked against a synthetic lab record — one supported, two contradicted, with the deciding record highlighted](https://raw.githubusercontent.com/jiw3026/medtrace/main/docs/assets/playground-demo.gif)
 
 An AI summary says **"Potassium is 8.5 mmol/L."** The chart says 5.8 mmol/L, measured at 08:00.
 MedTrace returns `CONTRADICTED`, names the record it compared, and tells you why:
@@ -31,13 +38,14 @@ unconverted units, values from another patient or admission, results that were n
 was written (look-ahead), outdated values, wrong trend directions, and conflicting records. No GPU, no API key, no
 network, no dependencies.
 
-**Get started:** [Playground](https://github.com/jiw3026/medtrace/blob/main/playground/README.md) (in the browser, synthetic data) ·
+**Get started:** [Playground](https://huggingface.co/spaces/jiw3026/MedTrace) (in the browser, synthetic data) ·
 [Colab: quickstart](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/01_quickstart.ipynb) ·
 [Colab: MIMIC-IV demo](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/02_mimic_demo.ipynb) ·
 [Colab: audit LLM answers](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/03_audit_llm_outputs.ipynb) ·
 [Use inside Promptfoo / DeepEval](https://github.com/jiw3026/medtrace/blob/main/integrations/README.md) ·
 [Turn free text into claims](https://github.com/jiw3026/medtrace/blob/main/recipes/claim_extraction/prompt.md) ·
-[How well it works](https://github.com/jiw3026/medtrace/blob/main/#how-well-does-it-work)
+[Map your own data](https://github.com/jiw3026/medtrace/blob/main/docs/mapping.md) ·
+[How well it works](#how-well-does-it-work)
 
 * **Model-agnostic.** Works on structured claims, so it sits behind any model, pipeline or evaluation framework.
 * **Conservative by design.** Missing evidence is never treated as a contradiction; text it cannot parse is
@@ -55,10 +63,18 @@ network, no dependencies.
 |---|---|---|
 | Test suite (Python 3.10–3.14) | the code follows [its rules](https://github.com/jiw3026/medtrace/blob/main/docs/rules.md), incl. malformed input | all pass ([release notes](https://github.com/jiw3026/medtrace/blob/main/docs/release-notes-0.1.0.md)) |
 | [Mutation check](https://github.com/jiw3026/medtrace/blob/main/scripts/mutation_check.py) | 30 deliberately injected safety bugs (as_of filter removed, wrong molar mass, other patients' data used, …) are caught | 30/30 caught |
-| [MedTrace-Bench](https://github.com/jiw3026/medtrace/blob/main/benchmark/DATASET_CARD.md) (1,000 synthetic cases, labels built without MedTrace) | accuracy, false support rate | 100 % / 0 % — consistency with the documented rules, not proof the rules fit your use |
+| [MedTrace-Bench](https://github.com/jiw3026/medtrace/blob/main/benchmark/DATASET_CARD.md) (1,000 synthetic cases, labels built without MedTrace) | accuracy, false support rate | 100 % / 0 % — agreement with predefined synthetic scenarios under the documented policy; **not** clinical accuracy or general hallucination-detection performance |
 | [Unit constants](https://github.com/jiw3026/medtrace/blob/main/docs/units-reference.md) | molar masses / SI factors vs IUPAC atomic weights and published factors | all agree |
 | [LLM audit example](https://github.com/jiw3026/medtrace/blob/main/examples/llm_audit/README.md) (20 synthetic patients, 168 extracted claims) | real LLM answers + LLM extraction | 0 false support on 102 re-checked value claims; 3 false alarms from trend claims without a window (documented) |
 | [MIMIC-IV demo validation](https://github.com/jiw3026/medtrace/blob/main/validation/validate_mimic_demo.py) | real EHR structure (100 patients) | script ready; real-data results will be published here |
+| [Playground browser tests](https://github.com/jiw3026/medtrace/blob/main/tests_browser/test_playground.py) | the in-browser page runs the released wheel and agrees with CPython on every example | Chromium, Firefox, WebKit in CI |
+| [Promptfoo / DeepEval](https://github.com/jiw3026/medtrace/blob/main/integrations/README.md) | the assertion and metric work through the real tools | run in CI (`integrations` job) |
+
+*Definitions.* **False support rate** = share of cases whose expected status is not SUPPORTED but MedTrace returned
+SUPPORTED. **Verification coverage** = share of claims, among those the benchmark marks as checkable from the
+records, that received a status other than NOT_VERIFIABLE; it does not mean every clinical statement can be checked.
+MedTrace verifies lab-style numeric values, units, timing and trends; free-text reasoning, diagnoses and
+recommendations are `NOT_VERIFIABLE` by design.
 
 ---
 

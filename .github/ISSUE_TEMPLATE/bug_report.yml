@@ -1,0 +1,60 @@
+name: Wrong verdict or bug
+description: MedTrace returned a status you believe is wrong, crashed, or rejected valid input.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste real patient data** (including MIMIC/eICU rows, which their data-use agreements forbid sharing).
+        Reproduce the problem with made-up values — the Playground's "Copy Python code" button produces a ready-made
+        synthetic reproduction you can paste below.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - "SUPPORTED although the records do not support the claim (false support — highest priority)"
+        - CONTRADICTED although the records agree with the claim
+        - Another status I believe is wrong
+        - Crash, traceback or unhelpful error message
+        - Valid input rejected (unit, concept name, timestamp, file format)
+        - Installation or platform problem
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal synthetic reproduction
+      description: Records, claims, as_of and Auditor options — as Python code or JSON. Synthetic values only.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected status and why
+      description: Which rule in docs/rules.md should apply?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Status, reason and deciding rule (or the full error message).
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: "Output of: python -c \"import medtrace, sys, platform; print(medtrace.__version__, sys.version.split()[0], platform.platform())\""
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report contains no real patient data.
+          required: true

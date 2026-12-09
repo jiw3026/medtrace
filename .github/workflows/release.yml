@@ -2,8 +2,9 @@ name: Release
 
 # 1) push a tag vX.Y.Z  -> build, test, verify, publish to TestPyPI, re-install from TestPyPI,
 #                          then create a DRAFT GitHub Release holding the exact verified files.
-# 2) publish that GitHub Release -> the SAME files (not a rebuild) are published to PyPI
-#                          (requires approval of the `pypi` environment), then re-installed and smoke-tested.
+# 2) publish that GitHub Release -> the release assets are first checked against TestPyPI and SHA256SUMS,
+#                          then the SAME files (not a rebuild) are published to PyPI (requires approval of the
+#                          `pypi` environment), then PyPI checksums are compared again and the package re-installed.
 # Uses PyPI Trusted Publishing: no API tokens are stored in the repository.
 # One-time setup: see CONTRIBUTING.md ("Releasing").
 
@@ -116,22 +117,48 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft \
             --title "MedTrace ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md and docs/release-notes-${GITHUB_REF_NAME#v}.md"
 
-  pypi:
+  pypi-precheck:
     if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Release assets == files verified on TestPyPI == SHA256SUMS (before anything reaches PyPI)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir dist \
+            --pattern "*.whl" --pattern "*.tar.gz" --pattern "SHA256SUMS"
+          ls -l dist
+          test "$(ls dist/*.whl | wc -l)" = 1 && test "$(ls dist/*.tar.gz | wc -l)" = 1 || (echo "expected exactly one wheel and one sdist" && exit 1)
+          test -f "dist/medtrace-$V-py3-none-any.whl" && test -f "dist/medtrace-$V.tar.gz" || (echo "asset names do not match tag $V" && exit 1)
+          (cd dist && sha256sum --check --ignore-missing SHA256SUMS)
+          python -m pip download "medtrace==$V" --no-deps --no-binary :none: -d tp-whl --index-url https://test.pypi.org/simple/
+          python -m pip download "medtrace==$V" --no-deps --no-binary :all: -d tp-sdist --index-url https://test.pypi.org/simple/
+          (cd dist && sha256sum *.whl *.tar.gz | sort) > release.txt
+          (cd tp-whl && sha256sum *.whl; cd ../tp-sdist && sha256sum *.tar.gz) | sort > testpypi.txt
+          diff release.txt testpypi.txt && echo "release assets match TestPyPI" && cat release.txt
+          rm dist/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/
+
+  pypi:
+    needs: pypi-precheck
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write
-      contents: read
     steps:
-      - name: Download the files verified on TestPyPI (attached to this release)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir dist
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir dist \
-            --pattern "*.whl" --pattern "*.tar.gz"
-          ls -l dist
+      - name: The exact files checked in pypi-precheck
+        uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/
+      - run: ls -l dist && sha256sum dist/*
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   pypi-checksums:

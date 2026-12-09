@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install "ruff==0.17.*"
-      - run: ruff check src tests
+      - run: ruff check .
 
   verification:
     name: validation cases + mutation check
@@ -67,6 +67,51 @@ jobs:
           for nb in notebooks/0*.ipynb; do
             python -c "import nbformat,nbclient,sys; nb=nbformat.read(sys.argv[1],as_version=4); nbclient.NotebookClient(nb,timeout=900,kernel_name='python3').execute(); print('OK', sys.argv[1])" "$nb"
           done
+
+  integrations:
+    name: Promptfoo CLI + DeepEval (real tools, no API key)
+    runs-on: ubuntu-latest
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: "1"
+      PROMPTFOO_DISABLE_UPDATE: "1"
+      DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install . deepeval
+      - name: Promptfoo eval through the real CLI (echo provider)
+        working-directory: integrations/promptfoo
+        run: |
+          npx --yes promptfoo@latest --version
+          npx --yes promptfoo@latest eval -c promptfooconfig.yaml -o results.json --no-cache --no-progress-bar || true
+          python check_results.py results.json
+      - name: DeepEval metric example
+        working-directory: integrations/deepeval
+        run: python example.py
+
+  browser:
+    name: Playground in real browsers (Chromium, Firefox, WebKit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build pytest playwright -e .
+      - run: python -m playwright install --with-deps chromium firefox webkit
+      - run: python -m build --wheel
+      - name: Browser end-to-end tests (Pyodide from the jsDelivr CDN)
+        run: python -m pytest tests_browser -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playground-screenshots
+          path: tests_browser/screenshots/
 
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python }})

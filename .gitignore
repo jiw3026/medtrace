@@ -16,3 +16,5 @@ report*.json
 report*.csv
 demo/
 medtrace_example/
+tests_browser/screenshots/
+launch-kit/
