@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MedTrace social preview</title>
+<style>
+/* 1280x640 GitHub social preview / HF thumbnail. Same voice as the Playground: an audit slip, stone and ink, brick for contradictions.
+   Every verdict shown here is real engine output for the Playground's default example. */
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:640px;background:#e7e4df;color:#111;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:grid;grid-template-columns:600px 1fr;gap:56px;padding:72px 72px 64px;overflow:hidden}
+h1{font-size:96px;letter-spacing:-.045em;line-height:.95;font-weight:800}
+.tag{font-size:40px;line-height:1.12;font-weight:700;letter-spacing:-.02em;margin-top:28px}
+.tag em{font-style:normal;color:#c8371e}
+.sub{font-size:22px;color:#4a463f;margin-top:22px;line-height:1.35;max-width:30ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.chips span{font-size:16px;border:1.5px solid #111;padding:5px 10px;font-weight:600}
+.slip{background:#fff;border:1px solid #cfcac2;padding:26px 28px;align-self:center;box-shadow:0 18px 40px -24px rgba(0,0,0,.35)}
+.slip h2{font-size:15px;text-transform:uppercase;letter-spacing:.12em;color:#5b564f;margin-bottom:14px;font-weight:600}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:14px 0;border-top:1px solid #e1ddd6;align-items:center}
+.row b{font-size:21px;font-weight:600}
+.row small{grid-column:1;font-size:15px;color:#5b564f}
+.st{grid-row:span 2;font-weight:800;font-size:16px;border:2.5px solid currentColor;padding:5px 9px;transform:rotate(-3deg);letter-spacing:.02em}
+.ok{color:#1b6b3a}.no{color:#c8371e}
+.foot{font-size:16px;color:#5b564f;margin-top:10px}
+.foot code{font-family:ui-monospace,Menlo,Consolas,monospace;color:#111;font-size:17px}
+</style></head><body>
+<div>
+  <h1>MedTrace</h1>
+  <p class="tag">The right answer.<br><em>The wrong evidence.</em></p>
+  <p class="sub">Verify AI-generated clinical statements against patient records — deterministically, for researchers and developers.</p>
+  <div class="chips"><span>No GPU</span><span>No API key</span><span>No LLM</span><span>Zero dependencies</span><span>Local-first</span></div>
+</div>
+<div class="slip">
+  <h2>AI summary · as of 12:00 UTC</h2>
+  <div class="row"><b>Potassium is 5.8 mmol/L</b><span class="st ok">SUPPORTED</span><small>record 5.8 mmol/L, reported 08:40</small></div>
+  <div class="row"><b>Glucose is 99 mmol/L</b><span class="st no">CONTRADICTED</span><small>record is 99 mg/dL = 5.5 mmol/L</small></div>
+  <div class="row"><b>Lactate is 2.4 mmol/L</b><span class="st no">CONTRADICTED</span><small>result not reported until 12:20 — look-ahead</small></div>
+  <p class="foot"><code>pip install medtrace</code></p><p class="foot">github.com/jiw3026/medtrace · synthetic data</p>
+</div>
+</body></html>

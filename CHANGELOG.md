@@ -91,3 +91,15 @@ First public release.
   CI jobs `browser` (Chromium, Firefox, WebKit) and `integrations` (real Promptfoo CLI and DeepEval runs),
   `pypi-precheck` release job (release assets vs TestPyPI files vs `SHA256SUMS` before upload), issue and PR
   templates, `docs/releasing.md`, `scripts/check_links.py`, demo GIF recorded from the real page.
+
+### Release candidate fixes (2026-12-09)
+- **Fixed (release):** the TestPyPI step passed `dist/` including `SHA256SUMS` to the publish action; only the wheel
+  and sdist are uploaded now (`SHA256SUMS` remains a release asset).
+- **Fixed (CI):** a browser that cannot start now fails the `browser` job (`MEDTRACE_REQUIRE_BROWSERS=1`) and
+  `tests_browser/check_junit.py` requires every browser to pass the same, non-zero number of tests.
+- **Fixed (build):** pinned build toolchain (`requirements/build-constraints.txt`, `hatchling==1.33.0`) and
+  `.gitattributes` (LF on every OS) so the wheel is reproducible; `scripts/check_bundle.py` proves in CI (all three
+  OSes) and in the release workflow that the Playground bundle equals the built wheel.
+- **Changed (Playground):** opens on the "Several claims" example; English/Korean interface switch.
+- **Added:** `README.ko.md`, social preview image, `docs/adoption-metrics.md`; README states the scope (research and
+  developer toolkit) and marks MIMIC, Promptfoo CLI, Firefox and WebKit results as pending.

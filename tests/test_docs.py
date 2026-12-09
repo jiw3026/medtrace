@@ -75,3 +75,14 @@ def test_links_resolve_offline():
         pytest.skip("needs the git checkout")
     r = _sp.run([_sys.executable, str(root / "scripts" / "check_links.py")], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout
+
+
+def test_korean_readme_example_gives_the_stated_results(tmp_path, monkeypatch):
+    path = ROOT / "README.ko.md"
+    if not path.exists():
+        pytest.skip("needs the git checkout")
+    monkeypatch.chdir(tmp_path)
+    ns = {}
+    exec(compile(_blocks(path)[0], "README.ko-block-0", "exec"), ns)
+    assert [(r.claim_id, r.status.value) for r in ns["report"]] == [("c1", "SUPPORTED"), ("c2", "CONTRADICTED")]
+    assert (tmp_path / "audit.html").exists()

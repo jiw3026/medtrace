@@ -23,8 +23,10 @@ Synthetic data only — the page tells visitors not to paste real patient data.
 * `build_bundle.py` – regenerates the bundle: `python playground/build_bundle.py dist/medtrace-X.Y.Z-py3-none-any.whl`.
 * `record_demo.py` – records `docs/assets/playground-demo.gif` from the real page.
 
-Features: several claims at once (one sentence per line or JSON), all results with a summary, deciding records
-highlighted, strict availability policy by default, Reset, JSON/HTML report download, and "Copy Python code" that
+Features: opens on a "find the errors" example (three AI statements, two wrong); several claims at once (one
+sentence per line or JSON), all results with a summary, deciding records highlighted, strict availability policy by
+default, English/한국어 interface (`?lang=ko`; only the interface is translated — claims are parsed in English or
+given as JSON, and Korean sentences are reported NOT_VERIFIABLE), Reset, JSON/HTML report download, and "Copy Python code" that
 reproduces the run with `pip install medtrace`. Browser tests: `python -m pytest tests_browser` (see
 `tests_browser/conftest.py`; CI runs Chromium, Firefox and WebKit).
 

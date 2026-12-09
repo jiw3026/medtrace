@@ -1,9 +1,14 @@
 # MedTrace
 
+**English** | [한국어](https://github.com/jiw3026/medtrace/blob/main/README.ko.md)
+
 **Your AI says the right number. But did it read the right patient, at the right time?**
 
 MedTrace checks what an AI says about a patient against the patient's structured records — deterministically,
 without another LLM, an API key or a GPU.
+
+*A research and developer toolkit for evaluating clinical AI outputs. It is not a clinically validated
+decision-support system and not a general hallucination detector.*
 
 **[Try it in your browser](https://huggingface.co/spaces/jiw3026/MedTrace)** (no install, synthetic data) · `pip install medtrace` · [Colab quickstart](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/01_quickstart.ipynb) · [Benchmark](https://huggingface.co/datasets/jiw3026/MedTrace-Bench) · [Report a problem](https://github.com/jiw3026/medtrace/issues/new/choose)
 
@@ -42,7 +47,7 @@ network, no dependencies.
 [Colab: quickstart](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/01_quickstart.ipynb) ·
 [Colab: MIMIC-IV demo](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/02_mimic_demo.ipynb) ·
 [Colab: audit LLM answers](https://colab.research.google.com/github/jiw3026/medtrace/blob/main/notebooks/03_audit_llm_outputs.ipynb) ·
-[Use inside Promptfoo / DeepEval](https://github.com/jiw3026/medtrace/blob/main/integrations/README.md) ·
+[Promptfoo / DeepEval examples](https://github.com/jiw3026/medtrace/blob/main/integrations/README.md) ·
 [Turn free text into claims](https://github.com/jiw3026/medtrace/blob/main/recipes/claim_extraction/prompt.md) ·
 [Map your own data](https://github.com/jiw3026/medtrace/blob/main/docs/mapping.md) ·
 [How well it works](#how-well-does-it-work)
@@ -66,9 +71,9 @@ network, no dependencies.
 | [MedTrace-Bench](https://github.com/jiw3026/medtrace/blob/main/benchmark/DATASET_CARD.md) (1,000 synthetic cases, labels built without MedTrace) | accuracy, false support rate | 100 % / 0 % — agreement with predefined synthetic scenarios under the documented policy; **not** clinical accuracy or general hallucination-detection performance |
 | [Unit constants](https://github.com/jiw3026/medtrace/blob/main/docs/units-reference.md) | molar masses / SI factors vs IUPAC atomic weights and published factors | all agree |
 | [LLM audit example](https://github.com/jiw3026/medtrace/blob/main/examples/llm_audit/README.md) (20 synthetic patients, 168 extracted claims) | real LLM answers + LLM extraction | 0 false support on 102 re-checked value claims; 3 false alarms from trend claims without a window (documented) |
-| [MIMIC-IV demo validation](https://github.com/jiw3026/medtrace/blob/main/validation/validate_mimic_demo.py) | real EHR structure (100 patients) | script ready; real-data results will be published here |
-| [Playground browser tests](https://github.com/jiw3026/medtrace/blob/main/tests_browser/test_playground.py) | the in-browser page runs the released wheel and agrees with CPython on every example | Chromium, Firefox, WebKit in CI |
-| [Promptfoo / DeepEval](https://github.com/jiw3026/medtrace/blob/main/integrations/README.md) | the assertion and metric work through the real tools | run in CI (`integrations` job) |
+| [MIMIC-IV demo validation](https://github.com/jiw3026/medtrace/blob/main/validation/validate_mimic_demo.py) | real EHR structure (100 patients) | **not run yet** — script ready; results will be published here |
+| [Playground browser tests](https://github.com/jiw3026/medtrace/blob/main/tests_browser/test_playground.py) | the in-browser page runs the released wheel and agrees with CPython on every example | Chromium: all pass; **Firefox, WebKit: pending** (configured in CI) |
+| [Promptfoo / DeepEval examples](https://github.com/jiw3026/medtrace/blob/main/integrations/README.md) | the assertion and metric return the expected pass/fail | DeepEval: run. Promptfoo: assertion tested directly; **CLI run pending** (configured in CI) |
 
 *Definitions.* **False support rate** = share of cases whose expected status is not SUPPORTED but MedTrace returned
 SUPPORTED. **Verification coverage** = share of claims, among those the benchmark marks as checkable from the

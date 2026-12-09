@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Pinned build toolchain: the wheel is reproducible, so it must equal the Playground bundle.
+  PIP_CONSTRAINT: requirements/build-constraints.txt
+
 jobs:
   build:
     if: github.event_name == 'push'
@@ -37,9 +41,11 @@ jobs:
         run: |
           V=$(python -c "import re;print(re.search(r'\"(.+)\"', open('src/medtrace/_version.py').read()).group(1))")
           test "${GITHUB_REF_NAME#v}" = "$V" || (echo "tag ${GITHUB_REF_NAME} != version $V" && exit 1)
-      - run: python -m pip install "build==1.*" "twine>=5" -e ".[test]"
+      - run: python -m pip install build "twine>=5" -e ".[test]"
       - run: python -m pytest -m "not perf"
       - run: python -m build
+      - name: Playground bundle was built from exactly this wheel
+        run: python scripts/check_bundle.py dist/*.whl
       - run: python -m twine check --strict dist/*
       - run: python scripts/verify_install.py dist/*.whl
       - run: python scripts/verify_install.py dist/*.tar.gz
@@ -61,9 +67,15 @@ jobs:
         with:
           name: dist
           path: dist/
+      - name: Upload only the wheel and sdist (SHA256SUMS stays a release asset)
+        run: |
+          mkdir upload && cp dist/*.whl dist/*.tar.gz upload/
+          (cd dist && sha256sum --check --ignore-missing SHA256SUMS)
+          test "$(ls upload | wc -l)" = 2 && ls -l upload
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
+          packages-dir: upload/
           skip-existing: true
 
   testpypi-verify:

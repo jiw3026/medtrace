@@ -1,0 +1,11 @@
+# Exact build toolchain for release artifacts. With these versions the wheel is byte-for-byte reproducible
+# (same source -> same sha256), which is what lets CI prove the Playground bundle equals the released wheel.
+# Used via PIP_CONSTRAINT in CI and release workflows; update deliberately and rebuild the Playground bundle.
+build==1.6.1
+hatchling==1.33.0
+packaging==26.4
+pathspec==1.1.1
+pluggy==1.7.0
+tomlkit==0.15.3
+trove-classifiers==2026.9.21.13
+pyproject_hooks==1.3.3
