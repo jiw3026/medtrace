@@ -12,7 +12,7 @@ unless the row says **not run**. Synthetic and real-data results are reported se
 | 3 | Unit constants | IUPAC atomic weights, published SI factors | 15/15 agree | conversion factors are correct | which units a lab actually reports |
 | 4 | MedTrace-Bench v0.1 | 1,000 synthetic cases | accuracy 1.000, macro-F1 1.000, false support 0/800 | the implementation agrees with **predefined synthetic scenarios under the documented policy** | clinical accuracy; general LLM hallucination detection |
 | 5 | MIMIC-layout fixture | synthetic file in the MIMIC-IV `labevents` layout | 900/900 agree with an independent reference; found and fixed 5 unrecognised MIMIC spellings | the MIMIC pipeline (loading, mapping, label/unit spellings) works end to end | anything about real patients |
-| 6 | **MIMIC-IV Clinical Database Demo v2.2** | real, de-identified (100 patients) | **not run** — PhysioNet was unreachable from the build environment | — | — |
+| 6 | **MIMIC-IV 3.1** (credentialed) | real, de-identified; random 1,000 patients, 607,900 lab rows | 1,000/1,000 injected-error cases agree with the independent reference, 0 false support; 47 % of rows use registered concepts | the rules hold on real EHR structure for 18 blood tests | clinical accuracy; tests outside the registry |
 | 7 | LLM output audit | 20 synthetic patients, real LLM answers, LLM claim extraction | 0 false support among 102 independently re-checked value claims; 3 false alarms (trend over a sub-interval) | the end-to-end pipeline on realistic AI text | performance on other models, prompts or specialties |
 | 8 | Playground in a browser | synthetic | 36/36 browser tests pass in Chromium (desktop + 375/320 px phones, EN/KO); every example agrees with CPython | the published page runs the released wheel correctly | **Firefox/WebKit: not run yet** (CI); real phones |
 | 9 | Promptfoo CLI / DeepEval | synthetic | DeepEval: run locally. Promptfoo: assertion function tested directly; **CLI run: not run yet** (configured in CI `integrations` job) | the adapters return the expected pass/fail | — |
@@ -35,7 +35,10 @@ unless the row says **not run**. Synthetic and real-data results are reported se
   records, the share that received a status other than NOT_VERIFIABLE. It does not mean that every clinical
   statement can be checked: diagnoses, reasoning and recommendations are outside MedTrace's scope.
 
-## 3. Real-world data (MIMIC-IV demo) — pending
+## 3. Real-world data (MIMIC-IV)
+
+Results on MIMIC-IV 3.1 (1,000 random patients): [validation/results/mimic-iv-3.1-sample1000.md](../validation/results/mimic-iv-3.1-sample1000.md).
+The script also runs on the open MIMIC-IV Demo:
 
 `validation/validate_mimic_demo.py` builds an independent reference from the raw `labevents` table (without
 MedTrace), generates correct and corrupted claims per category (numeric, unit, temporal leakage, future reference,
@@ -51,7 +54,7 @@ wget -r -N -c -np -nH --cut-dirs=3 -P mimic-demo https://physionet.org/files/mim
 python validation/validate_mimic_demo.py --data-dir mimic-demo --out mimic-validation-results --per-category 100
 ```
 
-Until this has been run and published, no claim about real EHR data is made anywhere in the project.
+For the full credentialed release add `--max-subjects 1000 --dataset-label "MIMIC-IV 3.1"` (streams `labevents`; ~25 min and ~4 GB RAM).
 
 ## 4. LLM output audit (`examples/llm_audit/`)
 
@@ -68,7 +71,7 @@ See [browser-test-report.md](browser-test-report.md).
 
 ## 6. Not yet done
 
-* MIMIC-IV demo run (section 3).
+* Coverage of common tests outside the 0.1.0 registry (MCV, MCH, RDW, PT/PTT, ALT/AST, eGFR, differential counts) and faster verification on large indexes (section 3 results).
 * CI on Windows and macOS, and Firefox/WebKit browser tests — configured, run on the first push to GitHub.
 * Promptfoo through its CLI — configured in CI.
 * Independent clinical review of the rules and units by a clinician or laboratory specialist.

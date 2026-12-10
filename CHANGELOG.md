@@ -5,6 +5,12 @@ while the version is `0.x`, minor releases may change the API.
 
 ## [Unreleased]
 
+### Validation
+- MIMIC-IV 3.1 (1,000 random patients): 1,000/1,000 injected-error cases agree with the independent reference,
+  0 false support; 47 % of lab rows use registered concepts; ~0.2 s per claim on a 600 k-record index
+  (`validation/results/mimic-iv-3.1-sample1000.md`). `validate_mimic_demo.py` gained `--max-subjects` and
+  `--dataset-label`.
+
 ### Release process (no change to the package)
 - 0.1.0 was published to PyPI on 2026-12-10 from the GitHub Release, after TestPyPI upload, checksum comparison
   and install checks on Linux, Windows and macOS (wheel sha256 `ecef8ea9…`, sdist `ac7b81bc…`).

@@ -106,7 +106,7 @@ medtrace verify claims.json evidence.csv --patient-id P001 \
 | 테스트 (Python 3.10–3.14) | 모두 통과 |
 | Mutation check (의도적으로 넣은 안전 버그 30개) | 30/30 탐지 |
 | MedTrace-Bench (합성 1,000건) | 기대 판정과 100% 일치, 잘못된 SUPPORTED 0건. **미리 정한 합성 시나리오와 문서화된 규칙의 일치율이며 임상 정확도가 아닙니다** |
-| MIMIC-IV Demo 실제 데이터 검증 | **아직 실행하지 않음** (스크립트 준비 완료) |
+| MIMIC-IV 3.1 실제 데이터 검증 (무작위 환자 1,000명) | 오류 주입 1,000건 100% 일치, 잘못된 SUPPORTED 0건. 단, 실제 검사 기록 중 0.1.0이 아는 항목은 47%뿐(MCV·MCH·RDW, PT·PTT, ALT·AST, eGFR 등 미지원), 60만 행 기준 판정 1건당 약 0.2초. [결과](https://github.com/jiw3026/medtrace/blob/main/validation/results/mimic-iv-3.1-sample1000.md) |
 | Playground 브라우저 테스트 | Chromium 통과, **Firefox·WebKit 미실행** (CI 설정 완료) |
 | Promptfoo CLI 실행 | **미실행** (CI 설정 완료). DeepEval 예제는 실행 완료 |
 | 임상 전문가 검토 | **받지 않음** |

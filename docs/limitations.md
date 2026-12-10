@@ -60,8 +60,9 @@ MedTrace is deliberately narrow: it verifies structured claims against structure
   performance; the labelling policy and the rules come from the same specification.
 * Verification coverage counts only claims the benchmark marks as checkable from structured records. Diagnoses,
   reasoning, recommendations and free-text findings are outside MedTrace's scope (`NOT_VERIFIABLE`).
-* Real EHR data: the MIMIC-IV demo validation script exists; results on the real demo data are published only once
-  they have been run (see the README table).
+* Real EHR data (MIMIC-IV 3.1, 1,000 patients): only 47 % of lab rows use concepts registered in 0.1.0; claims about
+  other tests are not verified. Verification takes about 0.2 s per claim when one index holds ~600,000 records;
+  index one patient or admission at a time for large datasets.
 * Trend claims extracted without their time window are compared over the whole record and can be contradicted
   although the sentence was about a sub-interval (seen 3 times in the LLM audit example).
 
