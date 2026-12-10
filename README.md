@@ -216,7 +216,8 @@ Full details: [docs/schema.md](https://github.com/jiw3026/medtrace/blob/main/doc
 
 ## Concepts
 
-MedTrace ships ~50 common lab and vital-sign concepts (`medtrace concepts`). Matching is by exact
+MedTrace ships ~90 common lab and vital-sign concepts (CBC indices and differential, coagulation,
+liver/pancreas enzymes, lipids, iron studies, eGFR by equation, ESR and more since 0.2.0) (`medtrace concepts`). Matching is by exact
 name/alias/code — **never** by string similarity, so `troponin i` is never compared with `troponin t`.
 Unknown names become `custom:` concepts that only match the same name and only convert within one dimension.
 Map your own names and codes:

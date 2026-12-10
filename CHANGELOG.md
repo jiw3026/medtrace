@@ -5,6 +5,17 @@ while the version is `0.x`, minor releases may change the API.
 
 ## [Unreleased]
 
+### Added — concept and unit coverage (from the MIMIC-IV 3.1 coverage analysis)
+- ~40 new concepts: MCV, MCH, MCHC, RDW (CV and SD), PT, PTT, eGFR (MDRD) and eGFR (CKD-EPI 2021) as separate
+  concepts, WBC differential (% and absolute count as separate concepts), reticulocytes, LDH, CK, CK-MB, lipase,
+  amylase, GGT, direct bilirubin, total protein, fibrinogen, base excess, total CO2, iron, transferrin, vitamin B12,
+  folate, HDL and LDL cholesterol, serum osmolality, ESR.
+- New aliases for MIMIC-IV labels (`Alanine Aminotransferase (ALT)`, `Asparate Aminotransferase (AST)`,
+  `Cholesterol, Total`, `% Hemoglobin A1c`).
+- New units: fL (µm³), pg, mL/min/1.73m², mm/h (mm/hr), mOsm/kg; `sec` accepted as seconds.
+- Deliberately not added: bare `eGFR`/`GFR`, the 2009 CKD-EPI equation, and the H/I/L serum indices.
+- Molar masses of the new concepts are checked by `scripts/check_unit_constants.py`.
+
 ### Validation
 - MIMIC-IV 3.1 (1,000 random patients): 1,000/1,000 injected-error cases agree with the independent reference,
   0 false support; 47 % of lab rows use registered concepts; ~0.2 s per claim on a 600 k-record index

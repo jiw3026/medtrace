@@ -14,12 +14,14 @@ import sys
 from medtrace import default_registry
 
 ATOMIC_WEIGHT = {"H": 1.008, "C": 12.011, "N": 14.007, "O": 15.999, "P": 30.974, "Na": 22.990, "K": 39.098,
-                 "Cl": 35.45, "Ca": 40.078, "Mg": 24.305}
+                 "Cl": 35.45, "Ca": 40.078, "Mg": 24.305, "Fe": 55.845, "Co": 58.933}
 
 FORMULA = {
     "sodium": "Na", "potassium": "K", "chloride": "Cl", "calcium": "Ca", "ionized calcium": "Ca", "magnesium": "Mg",
     "phosphate": "P", "glucose": "C6H12O6", "creatinine": "C4H7N3O", "urea": "CH4N2O", "bun": "N2",
     "uric acid": "C5H4N4O3", "lactate": "C3H6O3", "total bilirubin": "C33H36N4O6", "total cholesterol": "C27H46O",
+    "direct bilirubin": "C33H36N4O6", "hdl cholesterol": "C27H46O", "ldl cholesterol": "C27H46O", "iron": "Fe",
+    "vitamin b12": "C63H88CoN14O14P", "folate": "C19H19N7O6",
 }
 # Published conventional -> SI factors (mg/dL -> mmol/L or umol/L), as used in clinical SI conversion tables.
 PUBLISHED = {
@@ -29,9 +31,11 @@ PUBLISHED = {
     "total cholesterol": (0.02586, "mmol/L per mg/dL"), "triglycerides": (0.01129, "mmol/L per mg/dL"),
     "uric acid": (59.48, "umol/L per mg/dL"), "bun": (0.357, "mmol/L urea per mg/dL BUN"),
     "lactate": (0.111, "mmol/L per mg/dL"), "hemoglobin": (0.6206, "mmol/L (monomer) per g/dL"),
+    "ldl cholesterol": (0.02586, "mmol/L per mg/dL"), "hdl cholesterol": (0.02586, "mmol/L per mg/dL"),
+    "direct bilirubin": (17.10, "umol/L per mg/dL"), "iron": (179.1, "umol/L per mg/dL (0.1791 per ug/dL)"),
 }
 VALENCE = {"sodium": 1, "potassium": 1, "chloride": 1, "bicarbonate": 1, "anion gap": 1, "calcium": 2,
-           "ionized calcium": 2, "magnesium": 2}
+           "ionized calcium": 2, "magnesium": 2, "base excess": 1, "total co2": 1}
 
 
 def mass(formula: str) -> float:

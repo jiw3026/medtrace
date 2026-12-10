@@ -139,6 +139,12 @@ _DEFS: Tuple[Tuple[str, str, float, float, Tuple[str, ...]], ...] = (
     ("L", "volume", 1.0, 0.0, ("l", "liter", "litre")),
     ("mL", "volume", 1e-3, 0.0, ("ml", "cc")),
     ("mL/h", "volume_rate", 1.0, 0.0, ("ml/h", "ml/hr", "cc/h", "cc/hr")),
+    ("fL", "volume", 1e-15, 0.0, ("fl", "um3", "µm3", "femtoliter", "femtoliters", "femtolitre")),
+    ("pg", "mass", 1e-15, 0.0, ("pg", "picogram", "picograms")),
+    ("mL/min/1.73m2", "normalized_clearance", 1.0, 0.0,
+     ("ml/min/1.73m2", "ml/min/1.73 m2", "ml/min/1.73m^2", "ml/min/1.73 m^2", "ml/min/1.73m²", "ml/min/1.73 m²")),
+    ("mm/h", "sedimentation_rate", 1.0, 0.0, ("mm/h", "mm/hr")),
+    ("mOsm/kg", "osmolality", 1.0, 0.0, ("mosm/kg", "mosmol/kg", "mosm/kg h2o")),
     ("L/h", "volume_rate", 1e3, 0.0, ("l/h", "l/hr")),
 )
 

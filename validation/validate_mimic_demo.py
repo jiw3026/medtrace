@@ -63,6 +63,13 @@ REFERENCE = {
     "Lactate": ("lactate", {"mmol/L"}, "mg/dL", 1 / 0.111),
     "Bilirubin, Total": ("total bilirubin", {"mg/dL"}, "umol/L", 17.1),
     "Albumin": ("albumin", {"g/dL"}, "g/L", 10.0),
+    # added for 0.2.0 concepts
+    "MCHC": ("mchc", {"g/dL"}, "g/L", 10.0),
+    "MCV": ("mcv", {"fL"}, "um3", 1.0),
+    "PT": ("pt", {"sec"}, "min", 1 / 60),
+    "Alanine Aminotransferase (ALT)": ("alt", {"IU/L"}, "ukat/L", 1 / 60),
+    "Asparate Aminotransferase (AST)": ("ast", {"IU/L"}, "ukat/L", 1 / 60),
+    "Cholesterol, LDL, Calculated": ("ldl cholesterol", {"mg/dL"}, "mmol/L", 0.02586),
 }
 FMT = "%Y-%m-%d %H:%M:%S"
 
