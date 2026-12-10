@@ -108,5 +108,9 @@ First public release.
   that built it (developer machine vs CI). `check_bundle.py` therefore requires identical files and only reports a
   sha256 difference; the release workflow builds `medtrace_bundle.json` from the release wheel itself (same sha256,
   enforced) and attaches it to the GitHub Release for upload to the Space.
+- **Fixed (first release run):** the release workflow compared index files using `pip download --no-binary :all:`,
+  which tries to build the sdist and failed on TestPyPI (no `hatchling` there). `scripts/compare_with_index.py`
+  now downloads the files listed by the index API and compares SHA-256 without building anything. The build-only
+  `PIP_CONSTRAINT` is set with an absolute path on the build step only.
 - **Added:** `README.ko.md`, social preview image, `docs/adoption-metrics.md`; README states the scope (research and
   developer toolkit) and marks MIMIC, Promptfoo CLI, Firefox and WebKit results as pending.

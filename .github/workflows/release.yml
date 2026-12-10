@@ -100,17 +100,7 @@ jobs:
           path: dist/
       - name: Files served by TestPyPI are byte-identical to the verified build
         run: |
-          V="${GITHUB_REF_NAME#v}"
-          for i in 1 2 3 4 5; do
-            python -m pip download "medtrace==$V" --no-deps --no-binary :none: -d served-whl \
-              --index-url https://test.pypi.org/simple/ && \
-            python -m pip download "medtrace==$V" --no-deps --no-binary :all: -d served-sdist \
-              --index-url https://test.pypi.org/simple/ && break
-            sleep 60
-          done
-          (cd dist && sha256sum *.whl *.tar.gz | sort) > expected.txt
-          (cd served-whl && sha256sum *.whl; cd ../served-sdist && sha256sum *.tar.gz) | sort > served.txt
-          diff expected.txt served.txt && echo "checksums match"
+          python scripts/compare_with_index.py --index https://test.pypi.org --version "${GITHUB_REF_NAME#v}" --dir dist
       - name: Install from TestPyPI and smoke-test
         run: |
           for i in 1 2 3 4 5; do
@@ -149,6 +139,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/checkout@v4
       - name: Release assets == files verified on TestPyPI == SHA256SUMS (before anything reaches PyPI)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -160,11 +151,7 @@ jobs:
           test "$(ls dist/*.whl | wc -l)" = 1 && test "$(ls dist/*.tar.gz | wc -l)" = 1 || (echo "expected exactly one wheel and one sdist" && exit 1)
           test -f "dist/medtrace-$V-py3-none-any.whl" && test -f "dist/medtrace-$V.tar.gz" || (echo "asset names do not match tag $V" && exit 1)
           (cd dist && sha256sum --check --ignore-missing SHA256SUMS)
-          python -m pip download "medtrace==$V" --no-deps --no-binary :none: -d tp-whl --index-url https://test.pypi.org/simple/
-          python -m pip download "medtrace==$V" --no-deps --no-binary :all: -d tp-sdist --index-url https://test.pypi.org/simple/
-          (cd dist && sha256sum *.whl *.tar.gz | sort) > release.txt
-          (cd tp-whl && sha256sum *.whl; cd ../tp-sdist && sha256sum *.tar.gz) | sort > testpypi.txt
-          diff release.txt testpypi.txt && echo "release assets match TestPyPI" && cat release.txt
+          python scripts/compare_with_index.py --index https://test.pypi.org --version "$V" --dir dist
           rm dist/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
@@ -190,6 +177,7 @@ jobs:
     needs: pypi
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -199,14 +187,7 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir assets --pattern "*.whl" --pattern "*.tar.gz"
-          for i in 1 2 3 4 5; do
-            python -m pip download "medtrace==$V" --no-deps --no-binary :none: -d served-whl && \
-            python -m pip download "medtrace==$V" --no-deps --no-binary :all: -d served-sdist && break
-            sleep 60
-          done
-          (cd assets && sha256sum *.whl *.tar.gz | sort) > expected.txt
-          (cd served-whl && sha256sum *.whl; cd ../served-sdist && sha256sum *.tar.gz) | sort > served.txt
-          diff expected.txt served.txt && echo "PyPI checksums match" && cat served.txt
+          python scripts/compare_with_index.py --index https://pypi.org --version "$V" --dir assets
 
   pypi-verify:
     needs: pypi
