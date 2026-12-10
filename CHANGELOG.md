@@ -3,6 +3,17 @@
 All notable changes are documented here. The project follows [Semantic Versioning](https://semver.org/);
 while the version is `0.x`, minor releases may change the API.
 
+## [Unreleased]
+
+### Release process (no change to the package)
+- 0.1.0 was published to PyPI on 2026-12-10 from the GitHub Release, after TestPyPI upload, checksum comparison
+  and install checks on Linux, Windows and macOS (wheel sha256 `ecef8ea9…`, sdist `ac7b81bc…`).
+- Release workflow fixes found during that release: the build-only `PIP_CONSTRAINT` is set with an absolute path on
+  the build step only; index files are compared through the index JSON API
+  (`.github/release-tools/compare_with_index.py`) instead of `pip download`, which tried to build the sdist on
+  TestPyPI.
+- `playground/medtrace_bundle.json` is now the bundle attached to the v0.1.0 Release (built from the published wheel).
+
 ## [0.1.0] - 2026-12-10
 
 First public release.
