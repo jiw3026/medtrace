@@ -53,7 +53,8 @@ def main(argv=None):
         problems.append(f"file sets differ: index {sorted(names)} vs local {sorted(local)}")
     for f in served:
         got = hashlib.sha256(fetch(f["url"], binary=True)).hexdigest()
-        print(f"{f['filename']}\n  local   {local.get(f['filename'], 'MISSING')}\n  served  {got}\n  listed  {f['digests']['sha256']}")
+        print(f"{f['filename']}\n  local   {local.get(f['filename'], 'MISSING')}\n"
+              f"  served  {got}\n  listed  {f['digests']['sha256']}")
         if not (got == f["digests"]["sha256"] == local.get(f["filename"])):
             problems.append(f"{f['filename']}: checksums differ")
     for p in problems:
