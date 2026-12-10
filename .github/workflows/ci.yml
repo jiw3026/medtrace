@@ -111,7 +111,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium firefox webkit
       - run: python -m build --wheel
         env:
-          PIP_CONSTRAINT: requirements/build-constraints.txt
+          PIP_CONSTRAINT: ${{ github.workspace }}/requirements/build-constraints.txt
       - name: Browser end-to-end tests (Pyodide from the jsDelivr CDN)
         env:
           MEDTRACE_REQUIRE_BROWSERS: "1"   # a browser that cannot start fails the job instead of being skipped
@@ -165,10 +165,10 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install build twine
         env:
-          PIP_CONSTRAINT: requirements/build-constraints.txt
+          PIP_CONSTRAINT: ${{ github.workspace }}/requirements/build-constraints.txt
       - run: python -m build
         env:
-          PIP_CONSTRAINT: requirements/build-constraints.txt
+          PIP_CONSTRAINT: ${{ github.workspace }}/requirements/build-constraints.txt
       - run: python -m twine check --strict dist/*
       - name: Playground bundle has exactly the files of this wheel (on every OS)
         shell: bash
