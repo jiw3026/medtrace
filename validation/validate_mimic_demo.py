@@ -5,6 +5,11 @@ Download the demo yourself (no credentialing needed) and point this script at it
     wget -r -N -c -np https://physionet.org/files/mimic-iv-demo/2.2/      # or download hosp/ manually
     python validation/validate_mimic_demo.py --data-dir physionet.org/files/mimic-iv-demo/2.2 --out mimic_out
 
+For the full credentialed MIMIC-IV (e.g. 3.1, ~158 million lab rows) use a random patient sample; labevents is then
+streamed and only the sampled patients' rows are kept in memory:
+
+    python validation/validate_mimic_demo.py --data-dir .../mimiciv/3.1 --max-subjects 2000 --out mimic31_out
+
 It reports
   A. data compatibility: loading, missingness, units, concept coverage, timestamps, patients/admissions;
   B. error-injection evaluation on real records: claims are built from real lab rows, errors are injected, and the
@@ -68,6 +73,35 @@ def read_gz_csv(path: Path):
         yield from csv.DictReader(fh)
 
 
+def sample_subjects(data_dir: Path, n: int, rng: random.Random) -> set:
+    """n distinct subject_ids drawn at random from admissions (patients with a hospital stay), else patients,
+    else labevents itself. Sorted before sampling so the result depends only on the data and the seed."""
+    for table in ("admissions", "patients", "labevents"):
+        try:
+            path = find(data_dir, table)
+        except SystemExit:
+            continue
+        ids = sorted({r["subject_id"] for r in read_gz_csv(path)}, key=lambda x: (len(x), x))
+        return set(rng.sample(ids, min(n, len(ids))))
+    raise SystemExit("no table to sample subjects from")
+
+
+def stream_labevents(path: Path, keep: set | None):
+    """All rows (keep=None) or only rows whose subject_id is in `keep`; prints progress for large files."""
+    opener = gzip.open if path.suffix == ".gz" else open
+    out = []
+    with opener(path, "rt", encoding="utf-8", newline="") as fh:
+        reader = csv.reader(fh)
+        header = next(reader)
+        si = header.index("subject_id")
+        for i, row in enumerate(reader, 1):
+            if keep is None or row[si] in keep:
+                out.append(dict(zip(header, row)))
+            if i % 10_000_000 == 0:
+                print(f"  ... {i:,} labevents rows read, {len(out):,} kept", file=sys.stderr, flush=True)
+    return out
+
+
 def find(data_dir: Path, name: str) -> Path:
     for cand in (data_dir / "hosp" / f"{name}.csv.gz", data_dir / "hosp" / f"{name}.csv",
                  data_dir / f"{name}.csv.gz", data_dir / f"{name}.csv"):
@@ -99,6 +133,10 @@ def main() -> int:
     ap.add_argument("--out", default="mimic_validation_out", type=Path)
     ap.add_argument("--per-category", type=int, default=100)
     ap.add_argument("--seed", type=int, default=20260101)
+    ap.add_argument("--max-subjects", type=int, default=0,
+                    help="random sample of patients for large datasets (0 = all patients)")
+    ap.add_argument("--dataset-label", default="MIMIC-IV Demo",
+                    help="name used in the report, e.g. 'MIMIC-IV 3.1'")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(a.seed)
@@ -107,7 +145,10 @@ def main() -> int:
 
     # ---------------- A. load ---------------------------------------------------------------------------------
     items = {r["itemid"]: r for r in read_gz_csv(find(a.data_dir, "d_labitems"))}
-    raw_rows = list(read_gz_csv(find(a.data_dir, "labevents")))
+    keep = sample_subjects(a.data_dir, a.max_subjects, random.Random(a.seed)) if a.max_subjects else None
+    raw_rows = stream_labevents(find(a.data_dir, "labevents"), keep)
+    print(f"loaded {len(raw_rows):,} lab rows" + (f" for {len(keep):,} sampled patients" if keep else ""),
+          file=sys.stderr, flush=True)
     t_load = time.perf_counter() - t0
     rows = []
     for r in raw_rows:
@@ -121,7 +162,7 @@ def main() -> int:
     for r in rows:
         mapped = {MIMIC_IV_LABEVENTS_FIELD_MAP.get(k, k): v for k, v in r.items() if k not in ("value",)}
         mapped["source_value"] = r.get("value")
-        mapped["source"] = "mimic-iv-demo/labevents"
+        mapped["source"] = "mimic-iv/labevents"
         ev.append(mapped)
     aud = Auditor(assume_timezone="UTC")
     t1 = time.perf_counter()
@@ -333,13 +374,17 @@ def main() -> int:
     perf = {"load_s": round(t_load, 2), "index_s": round(t_index, 2), "verify_s": round(t_verify, 2),
             "verify_ms_per_case": round(1000 * t_verify / total, 2) if total else None,
             "peak_python_alloc_mb": round(peak / 1e6, 1), "max_rss_mb": round(maxrss_mb, 1) if maxrss_mb else None}
-    summary = {"medtrace_version": medtrace.__version__, "dataset": str(a.data_dir), "seed": a.seed,
+    summary = {"medtrace_version": medtrace.__version__, "dataset": a.dataset_label, "seed": a.seed,
+               "max_subjects": a.max_subjects or None,
                "compatibility": compat, "evaluation": evaluation, "performance": perf}
     (a.out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     with open(a.out / "local_only_mismatches.jsonl", "w", encoding="utf-8") as fh:
         for m in mismatches:
             fh.write(json.dumps(m) + "\n")
-    lines = [f"# MedTrace {medtrace.__version__} - MIMIC-IV Demo validation", "",
+    scope = (f"random sample of {a.max_subjects} patients (seed {a.seed})" if a.max_subjects
+             else f"all patients (seed {a.seed})")
+    lines = [f"# MedTrace {medtrace.__version__} - {a.dataset_label} validation", "",
+             f"Scope: {scope}. Only aggregate numbers are reported.", "",
              "## A. Data compatibility", "", "| metric | value |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in compat.items() if not isinstance(v, (list, dict))]
     lines += ["", "Unregistered concepts (top): " + ", ".join(f"{k} ({v})" for k, v in compat["top_unregistered_concepts"][:15]),
