@@ -100,7 +100,7 @@ jobs:
           path: dist/
       - name: Files served by TestPyPI are byte-identical to the verified build
         run: |
-          python .github/scripts/compare_with_index.py --index https://test.pypi.org --version "${GITHUB_REF_NAME#v}" --dir dist
+          python .github/release-tools/compare_with_index.py --index https://test.pypi.org --version "${GITHUB_REF_NAME#v}" --dir dist
       - name: Install from TestPyPI and smoke-test
         run: |
           for i in 1 2 3 4 5; do
@@ -151,7 +151,7 @@ jobs:
           test "$(ls dist/*.whl | wc -l)" = 1 && test "$(ls dist/*.tar.gz | wc -l)" = 1 || (echo "expected exactly one wheel and one sdist" && exit 1)
           test -f "dist/medtrace-$V-py3-none-any.whl" && test -f "dist/medtrace-$V.tar.gz" || (echo "asset names do not match tag $V" && exit 1)
           (cd dist && sha256sum --check --ignore-missing SHA256SUMS)
-          python .github/scripts/compare_with_index.py --index https://test.pypi.org --version "$V" --dir dist
+          python .github/release-tools/compare_with_index.py --index https://test.pypi.org --version "$V" --dir dist
           rm dist/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
@@ -187,7 +187,7 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir assets --pattern "*.whl" --pattern "*.tar.gz"
-          python .github/scripts/compare_with_index.py --index https://pypi.org --version "$V" --dir assets
+          python .github/release-tools/compare_with_index.py --index https://pypi.org --version "$V" --dir assets
 
   pypi-verify:
     needs: pypi

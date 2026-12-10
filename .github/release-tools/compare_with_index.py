@@ -1,6 +1,6 @@
 """Compare local release files with the files a package index (PyPI or TestPyPI) actually serves.
 
-python .github/scripts/compare_with_index.py --index https://test.pypi.org --version 0.1.0 --dir dist
+python .github/release-tools/compare_with_index.py --index https://test.pypi.org --version 0.1.0 --dir dist
 
 For every file the index lists for medtrace==VERSION, downloads it and compares its SHA-256 with (a) the digest the
 index reports and (b) the local file of the same name. The local directory must hold exactly the wheel and the
