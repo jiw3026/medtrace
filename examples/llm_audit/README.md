@@ -3,7 +3,7 @@
 | step | file | produced by |
 |---|---|---|
 | 1. records | `patients.json` | `make_patients.py` (20 synthetic patients, 336 lab records, 23 results reported after the answer time, one record per patient from an older admission) |
-| 2. AI answers | `llm_answers.json` | an LLM (Claude, Anthropic) in a separate session, asked for a lab handoff summary as of `as_of`; it saw the records, not MedTrace |
+| 2. AI answers | `llm_answers.json` | a general-purpose LLM in a separate session, asked for a lab handoff summary as of `as_of`; it saw the records, not MedTrace |
 | 3. claim extraction | `extracted_claims.json` | a second LLM session that saw only the answers and `recipes/claim_extraction/prompt.md` |
 | 4. audit | `audit.py` → `audit_results.json` | extraction validator + MedTrace |
 

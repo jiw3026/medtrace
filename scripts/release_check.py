@@ -24,7 +24,7 @@ SECRET_PATTERNS = {
     "GitHub token": r"gh[pousr]_[A-Za-z0-9]{36,}",
     "PyPI token": r"pypi-AgE[A-Za-z0-9_-]{50,}",
     "Hugging Face token": r"hf_[A-Za-z0-9]{30,}",
-    "OpenAI/Anthropic key": r"sk-(?:ant-)?[A-Za-z0-9_-]{32,}",
+    "LLM provider API key": r"sk-(?:ant-)?[A-Za-z0-9_-]{32,}",
     "Slack token": r"xox[baprs]-[A-Za-z0-9-]{10,}",
     "generic secret assignment": r"(?i)(?:password|passwd|secret|api_key|apikey|token)\s*[:=]\s*['\"][^'\"\s]{12,}['\"]",
 }
